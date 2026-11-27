@@ -426,6 +426,157 @@ sudo rmmod driver_name
 modinfo driver.ko
 \end{lstlisting}
 
+\section{device}
+\par sudo modprobe lm73
+echo lm73 0x4d | sudo tee /sys/bus/i2c/devices/i2c-3/new\_device
+This tells Linux that an LM73 device exists at address 0x4d on bus 3. If the driver successfully matches the device and its probe() function succeeds, it should also create an hwmon interface.
+
+\par If you want Linux to automatically recognize the LM73 after every reboot, you should normally add it to the Device Tree Source (DTS).
+\begin{lstlisting}
+//for radax
+cat /boot/extlinux/extlinux.conf
+cat /boot/uEnv.txt
+grep -n -i -E 'fdt|dtb|devicetree' /boot/boot.cmd
+
+cat /proc/cmdline
+\end{lstlisting}
+
+\begin{lstlisting}
+You should create a new Device Tree overlay file for the LM73. Do not modify the existing meson-g12-i2c-ee-m3-a.dtbo file, and do not modify the base .dtb file.
+
+Your existing I²C overlay already enables bus 3 and configures its pins. We will add a second overlay that registers the LM73 at address 0x4D.
+
+There are three files/directories involved:
+File	Purpose
+lm73.dts	New source file that you create
+lm73.dtbo	Compiled overlay file
+/boot/uEnv.txt	Add the new overlay to the existing overlay list
+
+Important: Your kernel currently has CONFIG_SENSORS_LM73 disabled. This overlay can register the I²C device, but it cannot make the missing LM73 kernel driver appear. Your userspace program can still access /dev/i2c-3.
+Step 1. Create the source file
+Create a new file in your home directory:
+nano ~/lm73.dts
+
+
+Put this content in it:
+/dts-v1/;
+/plugin/;
+
+/ {
+    fragment@0 {
+        target = <&i2c3>;
+
+        __overlay__ {
+            lm73@4d {
+                compatible = "ti,lm73";
+                reg = <0x4d>;
+                status = "okay";
+            };
+        };
+    };
+};
+
+
+Save and exit (Ctrl+O, Enter, Ctrl+X).
+
+The important line is:
+target = <&i2c3>;
+
+
+It tells the overlay to modify the I²C controller identified by the i2c3 symbol in your base DTB.
+Step 2. Compile the overlay
+Run:
+dtc -@ -I dts -O dtb \
+    -o ~/lm73.dtbo \
+    ~/lm73.dts
+
+
+The -@ option is important: it generates the symbol and fixup information needed to resolve &i2c3 when U-Boot applies the overlay.
+Step 3. Install the overlay
+First, back up your existing configuration:
+sudo cp -a /boot/uEnv.txt /boot/uEnv.txt.bak
+
+
+Create the user overlay directory:
+sudo mkdir -p /boot/overlay-user
+
+
+Copy the compiled overlay:
+sudo cp ~/lm73.dtbo /boot/overlay-user/
+
+
+Your new file should now be:
+/boot/overlay-user/lm73.dtbo
+
+
+Step 4. Update uEnv.txt
+Before editing, inspect how your boot script loads user overlays:
+grep -n -A15 -B5 'overlay-user' /boot/boot.cmd
+
+
+Based on the boot script you showed earlier, it supports user overlays in /boot/overlay-user/.
+
+If that is still the case, edit:
+sudo nano /boot/uEnv.txt
+
+
+Your current line is:
+overlays=meson-g12-spi-gpio-enc28j60 meson-g12-i2c-ee-m3-a meson-g12-uart-ao-a
+
+
+Append lm73:
+overlays=meson-g12-spi-gpio-enc28j60 meson-g12-i2c-ee-m3-a meson-g12-uart-ao-a lm73
+
+
+Do not remove your existing overlays.
+Step 5. Reboot and verify
+sudo reboot
+
+
+After reboot:
+ls /sys/bus/i2c/devices/ | grep 3-004d
+
+
+You should see:
+3-004d
+
+
+You can also inspect the device:
+ls -l /sys/bus/i2c/devices/3-004d/
+cat /sys/bus/i2c/devices/3-004d/name
+
+
+One important distinction: because your kernel has CONFIG_SENSORS_LM73 disabled, you should not expect an LM73 hwmon driver or /sys/class/hwmon/.../temp1_input yet. But the Device Tree can still create the I²C client device 3-004d, allowing you to verify that the device was registered.
+
+Let's do this incrementally. First, run:
+grep -n -A15 -B5 'overlay-user' /boot/boot.cmd
+
+
+Send me the output. I want to confirm the exact overlay filename convention before you modify uEnv.txt.
+\end{lstlisting}
+
+
+\begin{lstlisting}
+Device Tree (lm73.dts)
+
+
+I²C client registration
+
+/sys/bus/i2c/devices/3-004d/
+
+Driver matching and probe
+
+lm73.ko
+
+Kernel driver
+
+
+hwmon registration
+
+/sys/class/hwmon/hwmonX/temp1_input
+\end{lstlisting}
+
+
 \section{File and Dir}
 
 \subsection{Basic}
@@ -813,6 +964,17 @@ My cat chased a caterpillar
 \section{Shell}
 
 \subsection{Shell basic}
+
+1) 0:46 Ctrl+R
+2) 2:01 sudo !!
+3) 3:19 cd - (also pushd/popd)
+4) 4:18 alias
+5) 5:51 grep -rni (also ripgrep)
+6) 7:13 find ... -exec
+7) 8:44 du -sh * | sort -h (also ncdu)
+8) 10:07 tail -f
+9) 11:27 watch
+10) 12:43 rsync -avh --progress
 
 	If the last character of the prompt is a hash mark (\#) rather than a dollar sign, the terminal session has superuser privileges.
 
