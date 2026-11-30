@@ -10,6 +10,47 @@
 \usepackage{capt-of}
 \usepackage{color}  
 \usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
+
+\lstdefinestyle{embedded}{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!5},
+	frame=single,
+	rulecolor=\color{gray!40},
+	breaklines=true,
+	columns=fullflexible,
+	keepspaces=true,
+	showstringspaces=false,
+	commentstyle=\color{green!50!black},
+	keywordstyle=\color{blue},
+	stringstyle=\color{red!70!black}
+}
+
+\tikzset{
+	component/.style={
+		rectangle,
+		rounded corners,
+		draw,
+		align=center,
+		minimum height=1cm,
+		minimum width=3cm,
+		fill=blue!5
+	},
+	connection/.style={
+		-{Stealth},
+		thick
+	}
+}
+
 
 %\def\autotools{}
 
@@ -119,11 +160,6 @@
 
 	\par Ubuntu is mostly used for desktop, and Mint is a sleek and quick version of Ubuntu, CentOS is for server, It's more stable. If you use virtual machine, recommend Mint, if you want to install linux directly on a computer, you can use Ubuntu system, because it's more friend toward beginner.
 
-	
-	\par There are two projects you can use to customize your own Linux: OpenWrt and Yocto. In addition to general-purpose Linux, there are specialized distributions designed for embedded and custom hardware. OpenWrt is a Linux distribution tailored for routers and network appliances; it is lightweight, modular, and optimized for devices with limited memory and storage.
-
-
-	\par Yocto is a flexible build system for creating custom Linux distributions. It is not a distribution itself but a collection of tools and metadata that lets developers define exactly which packages, libraries, and configuration options are included in a target system.
 
 	\par There are two Interface Framework or toolkits(widgets), Qt and GTK.  KDE is based on QT, and Gnome and Cinnamon(Mint) is based on GTK. Both Gnome and KDE are desktop environment. it includes window manager (Mutter), panels / UI, settings and apps (files, terminal, etc.) desktop environment is different with Display manager.  
 
@@ -131,7 +167,7 @@
 
 \begin{enumerate}
 \item Boot
-\item Display Manager (GDM)  ← login screen
+\item Display Manager (GDM) --> login screen
 \item User logs in
 \item GNOME session starts
 \item Mutter runs (window manager/compositor)
@@ -163,14 +199,76 @@
 
 	\par General application details, such as a distribution’s defaults for a user interface, don’t belong in /etc. System default configuration files not meant to be customized also are usually found elsewhere, as with the prepackaged systemd unit files in /usr/lib/systemd.
 	
+	
+\section{Virtual machine}
+\subsection{hypervisor}
+
+\begin{figure}
+	\centering
+	\includegraphics[width=0.5\linewidth]{pics/qemu}
+	\caption{}
+	\label{fig:qemu}
+\end{figure}
 
 
+\begin{center}
+	\begin{tabular}{|p{3.5cm}|p{4cm}|p{4cm}|p{4cm}|}
+		\hline
+		\textbf{Feature} &
+		\textbf{VMware Workstation} &
+		\textbf{VirtualBox} &
+		\textbf{QEMU + KVM} \\
+		\hline
+		Virtualization engine & Proprietary & Its own & KVM \\
+		\hline
+		Linux kernel module & \texttt{vmmon} & \texttt{vboxdrv} & \texttt{kvm} \\
+		\hline
+		Open source & No & Core components & Yes \\
+		\hline
+		Windows host & Yes & Yes & No (KVM) \\
+		\hline
+		Linux host & Yes & Yes & Yes \\
+		\hline
+		Cross-architecture emulation & No & Limited & Yes, through QEMU \\
+		\hline
+	\end{tabular}
+\end{center}	
+	
+\begin{center}
+		\begin{tabular}{|p{8cm}|p{5cm}|}
+			\hline
+			\textbf{Scenario} & \textbf{Recommended Technology} \\
+			\hline
+			Run Ubuntu 18.04 on Ubuntu 24.04 & QEMU + KVM \\
+			\hline
+			Test Linux kernel 5.x on a 6.x host & QEMU + KVM \\
+			\hline
+			Run ARM Linux on x86 & QEMU + TCG \\
+			\hline
+			Develop custom embedded Linux & Buildroot + QEMU \\
+			\hline
+			Test different GCC or glibc versions & Docker \\
+			\hline
+			Run ARM virtual machines on ARM hardware & QEMU + KVM \\
+			\hline
+			Automate VM testing in Jenkins & QEMU + KVM + libvirt \\
+			\hline
+		\end{tabular}
+\end{center}		
+	
+\par On a Windows machine, VMware Workstation, as a Type 2 hypervisor, also consists of a userspace virtualization engine and kernel-level components
 
-\subsection{Virtual machine}
 
-You can install Linux in \textbf{Virtual Box} which is very good virtual machine. After you install it, you need to install guest addition, then restart the computer. If you just want to try different version linux, a better way is to use docker, it's lightweight than virtual box. 
+You can install Linux in \textbf{Virtual Box} or \textbf{vmware} which are very good virtual machines. After you install it, you need to install guest addition, then restart the computer. If you just want to try different version linux, a better way is to use docker, it's lightweight than virtual box. Below is my recommendtaion development environment:
+\begin{itemize}
+	\item Windows host: VMware Workstation.
+	\item Linux host: QEMU + KVM + virt-manager.
+	\item Cross-platform compilation: Docker.
+	\item Embedded Linux system construction: Buildroot.
+	\item Cross-architecture emulation: QEMU + TCG.
+\end{itemize}
 
-	\par You can also specify the share folder between host and guest. You need to run \linuxcommand{sudo groupadd usbfs} and \linuxcommand{sudo groupadd vboxsf}. Then use \linuxcommand{cat /etc/group} to check if you add successfully. Then \linuxcommand{sudo adduser yan vboxusers,} \linuxcommand{sudo adduser yan vboxsf}. In this way, you can use shared folder between host and guest. 
+	\par You can also specify the share folder between host and guest. You need to run \linuxcommand{sudo groupadd usbfs} and \linuxcommand{sudo groupadd vboxsf}. Then use \linuxcommand{cat /etc/group} to check if you add successfully. Then \linuxcommand{sudo adduser yan vboxusers,} \linuxcommand{sudo adduser yan vboxsf}. In this way, you can use shared folder between host(windows) and guest(linux). 
 
 	\par After you install linux, you also need to run below commands to support copy/paste and adjustable windows. 
 
@@ -183,9 +281,9 @@ systemctl status open-vm-tools //check if it running
 
 	\par Another popular option is VMWare. It will support copy/paste and windows size will be changed properly. The newest version is vmware workstation pro 17 and it is also free. Most of time, open-vm-tools has been running when you use VMWare. 
 
-	\par Wsl+docker or VMWare? 
+	\subsection{Wsl+docker} 
 
-\begin{enumerate}
+\begin{itemize}
 	\item Hyper-V Mode ("Windows Hypervisor Platform") is introduced due to Windows updates (especially from Windows 10 onward). Uses Microsoft's Hyper-V as the underlying hypervisor.  Needed when Hyper-V is enabled (e.g., for WSL2, Windows Sandbox, Device Guard).
 
 	\item VMware Native Mode ("VMware Virtualization Engine"). Traditional VMware virtualization. Uses VMware's own hypervisor directly. Offers better performance, feature completeness, and stability. Works only when Hyper-V is disabled on the host.
@@ -193,32 +291,28 @@ systemctl status open-vm-tools //check if it running
 	\item In one word, if you want to use docker + wsl2 combination, it's good to make hyper-v, but vmware maybe doesn't work well. If you disable hyper-v, vmware works well, but docker+wsl2 has something wrong.  VMware 16+ can work with wsl at the same time. 
 	
 	\item Before you install vmware, disable hyper-V and memory integrity. Detail can be googled.
-\end{enumerate}
 
+\end{itemize}
+	
+	\par In WSL2, you can access linux from windows by \verb|\\wsl.localhost\Ubuntu\|, and access windows from linux by /mnt/c. That is main advantage of WSL. Use WSL2 as your everyday Linux development environment and VMware Workstation as your system-level testing environment.
+	
 	\par Python’s virtual environment feature creates a version of Python with only the packages that you want. The way to start is by creating a new directory for the environment like this: \linuxcommand{python3 -m venv test-venv}. 
 	
-	\par In summary, there are fourth levels: The first is vmware, The second is docker or LXC, the third is runtime-base virtualization such as python venv and nvm in node, The last option is load mode. 
+	\par In summary, there are fourth levels: The first is vmware or wsl, The second is docker or LXC, the third is runtime-base virtualization such as python venv and nvm in node, The last option is Enviroment Modules or Lmod. For managing multiple versions of GCC, Clang, LLVM, CMake, CUDA and cross-compilation toolchains, Lmod is an excellent choice. 
 
-\subsection{User}
-	\par A multiuser system must provide basic support for user security in three areas: identification, authentication, and authorization. The identification portion of security answers the question of who users are. The authentication piece asks users to prove that they are who they say they are. Finally, authorization is used to define and limit what users are allowed to do.
 
-	\par \linuxcommand{cat /etc/passwd} will tell you all the users and which shell they are using.  
+\section{bootloader}
 
-	\par Don't log in root, you can use \linuxcommand{sudo} follow your command
+The root filesystem (rootfs) and the Linux kernel are two different components of a Linux system.  Typical kernel image filenames are Image, zImage, bzImage and vmlinuz. The root filesystem contains the files, libraries, configuration files and applications needed by the operating system's userspace. rootfs is mounted by the kernel. The important thing is that you can use the same Linux kernel with different compatible root filesystems. For example, you can build one minimal root filesystem containing BusyBox and another containing Python, SQLite, and your C++ application without recompiling the kernel, provided the kernel already supports their requirements.
 
-	\par \linuxcommand{whoami} tell you account information.
-			
-	\par sudo visudo, then In the bottom of the file, add the following line:
 \begin{lstlisting}
-$USER ALL=(ALL) NOPASSWD: ALL
-\end{lstlisting}		
-		it will disable sudo passwd
-		
-		\par run passwd user as the superuser. Use adduser and userdel to add and remove users, respectively. don't edite /etc/passwd directly. If yo have to edit text, you can use vipw programme. 
-		
-		\par In fact, you’ll rarely even use them, because most users now log in either through a graphical interface such as gdm or remotely with SSH, neither of which uses getty or login.
-	
-\section{Init}
+Image	Linux kernel
+rootfs.ext4	Root filesystem image
+rootfs.tar	Root filesystem archive
+u-boot.bin	Bootloader
+board.dtb	Device tree
+sdcard.img	Complete bootable disk image	
+\end{lstlisting}
 
  The basic Linux startup flow is:
  \begin{enumerate}
@@ -230,7 +324,7 @@ $USER ALL=(ALL) NOPASSWD: ALL
  
  \item The kernel mounts the root filesystem.
  
- \item The kernel starts a program called init with a process ID of 1. This point is the user space start.
+ \item The kernel starts a program called init or systemd with a process ID of 1. This point is the user space start.
  
  \item init sets the rest of the system processes in motion.
  
@@ -248,9 +342,7 @@ $USER ALL=(ALL) NOPASSWD: ALL
      \item Run \texttt{\~/.bashrc}
  \end{enumerate}
  
- 
-	\par use \linuxcommand{journalctl -k} to displays the messages from the current boot, but you can view previous boots with the -b option.
- 
+
 \subsection{bootloader}
 
 	Before the kernel and init start, a boot loader program loads and starts the kernel. Although its job sounds simple—loading the kernel into memory from disk and starting it with a set of kernel parameters—it is actually more complex than it appears. This is because the boot loader must handle several important questions and decisions during the process.
@@ -297,16 +389,49 @@ Flexibility & low & high \\
 
 	\par /proc/cmdline is not used by GRUB; it is created by the kernel to expose the boot parameters that GRUB (or another bootloader) passed during startup.
 
-\subsection{Kernel}
-
-When the Linux kernel starts, it receives a set of text-based kernel parameters containing a few additional system details. The parameters specify many different types of behavior, such as the amount of diagnostic output the kernel should produce and device driver-specific options. You can view the parameters passed to your system’s currently running kernel by looking at the \linuxcommand{/proc/cmdline} file.
-
-	\par A user session is the environment created when a user logs in, including all processes, permissions, and resources tied to that login. It uses logind to track sessions, and \linuxcommand{loginctl} can show all the user sessions. Logging in from two different places creates two separate user sessions, even with the same username.
-
-	\par /init comes from initramfs. After the root filesystem is ready, initramfs switches root and runs /sbin/init.
-
-
 \subsection{device tree}
+
+	
+	\includegraphics[width=0.7\linewidth]{pics/dts}
+	
+\par For example, if you add the following to config.txt:
+\begin{lstlisting}
+dtparam=i2c_arm=on
+dtparam=spi=on
+dtoverlay=i2c-rtc,ds3231
+\end{lstlisting}
+the firmware modifies the Device Tree in memory before passing it to Linux. It does not normally modify the original .dtb file on the FAT partition.
+
+	\par The whole procedure looks like below: DTB --> Device --> Driver --> Userspace interface
+	
+		\includegraphics[width=0.7\linewidth]{pics/DTS1}
+	
+	\par The common used commands:
+\begin{lstlisting}
+# Inspect the running Device Tree
+ls /proc/device-tree/
+
+# Inspect registered platform devices
+ls /sys/bus/platform/devices/
+
+# Inspect registered platform drivers
+ls /sys/bus/platform/drivers/
+
+# Inspect I2C devices
+ls /sys/bus/i2c/devices/
+
+# Inspect device nodes
+ls -l /dev/
+
+# Inspect driver initialization messages
+dmesg
+\end{lstlisting}
+
+
+
+
+
+
 	The udev system enables user-space programs to automatically configure and use new devices.
 
 	\par These device files, often called device nodes, allow programs to interact with hardware using standard file operations. While they are commonly used by programmers, some devices can also be accessed with standard utilities such as cat, meaning that even non-programmers can interact with certain devices directly.
@@ -426,7 +551,11 @@ sudo rmmod driver_name
 modinfo driver.ko
 \end{lstlisting}
 
-\section{device}
+
+
+
+
+\subsubsection{lm73 device}
 \par sudo modprobe lm73
 echo lm73 0x4d | sudo tee /sys/bus/i2c/devices/i2c-3/new\_device
 This tells Linux that an LM73 device exists at address 0x4d on bus 3. If the driver successfully matches the device and its probe() function succeeds, it should also create an hwmon interface.
@@ -444,7 +573,7 @@ cat /proc/cmdline
 \begin{lstlisting}
 You should create a new Device Tree overlay file for the LM73. Do not modify the existing meson-g12-i2c-ee-m3-a.dtbo file, and do not modify the base .dtb file.
 
-Your existing I²C overlay already enables bus 3 and configures its pins. We will add a second overlay that registers the LM73 at address 0x4D.
+Your existing I2C overlay already enables bus 3 and configures its pins. We will add a second overlay that registers the LM73 at address 0x4D.
 
 There are three files/directories involved:
 File	Purpose
@@ -452,7 +581,7 @@ lm73.dts	New source file that you create
 lm73.dtbo	Compiled overlay file
 /boot/uEnv.txt	Add the new overlay to the existing overlay list
 
-Important: Your kernel currently has CONFIG_SENSORS_LM73 disabled. This overlay can register the I²C device, but it cannot make the missing LM73 kernel driver appear. Your userspace program can still access /dev/i2c-3.
+Important: Your kernel currently has CONFIG_SENSORS_LM73 disabled. This overlay can register the I2C device, but it cannot make the missing LM73 kernel driver appear. Your userspace program can still access /dev/i2c-3.
 Step 1. Create the source file
 Create a new file in your home directory:
 nano ~/lm73.dts
@@ -483,7 +612,7 @@ The important line is:
 target = <&i2c3>;
 
 
-It tells the overlay to modify the I²C controller identified by the i2c3 symbol in your base DTB.
+It tells the overlay to modify the I2C controller identified by the i2c3 symbol in your base DTB.
 Step 2. Compile the overlay
 Run:
 dtc -@ -I dts -O dtb \
@@ -546,7 +675,7 @@ ls -l /sys/bus/i2c/devices/3-004d/
 cat /sys/bus/i2c/devices/3-004d/name
 
 
-One important distinction: because your kernel has CONFIG_SENSORS_LM73 disabled, you should not expect an LM73 hwmon driver or /sys/class/hwmon/.../temp1_input yet. But the Device Tree can still create the I²C client device 3-004d, allowing you to verify that the device was registered.
+One important distinction: because your kernel has CONFIG_SENSORS_LM73 disabled, you should not expect an LM73 hwmon driver or /sys/class/hwmon/.../temp1_input yet. But the Device Tree can still create the I2C client device 3-004d, allowing you to verify that the device was registered.
 
 Let's do this incrementally. First, run:
 grep -n -A15 -B5 'overlay-user' /boot/boot.cmd
@@ -560,7 +689,7 @@ Send me the output. I want to confirm the exact overlay filename convention befo
 Device Tree (lm73.dts)
 
 
-I²C client registration
+I2C client registration
 
 /sys/bus/i2c/devices/3-004d/
 
@@ -576,6 +705,1186 @@ hwmon registration
 /sys/class/hwmon/hwmonX/temp1_input
 \end{lstlisting}
 
+\subsection{Kernel}
+
+When the Linux kernel starts, it receives a set of text-based kernel parameters containing a few additional system details. The parameters specify many different types of behavior, such as the amount of diagnostic output the kernel should produce and device driver-specific options. You can view the parameters passed to your system’s currently running kernel by looking at the \linuxcommand{/proc/cmdline} file.
+
+\par A user session is the environment created when a user logs in, including all processes, permissions, and resources tied to that login. It uses logind to track sessions, and \linuxcommand{loginctl} can show all the user sessions. Logging in from two different places creates two separate user sessions, even with the same username.
+
+
+
+\section{Building a Custom Device Tree for Raspberry Pi}
+
+Designing a custom carrier board does not necessarily require
+building a Device Tree Blob (DTB) from the Linux kernel source.
+In many cases, a Device Tree overlay is sufficient.
+
+However, if a custom board significantly changes the hardware
+configuration, maintaining a complete board-specific Device Tree
+Source (DTS) file and compiling a custom base DTB can provide
+a cleaner and more maintainable engineering solution.
+
+This section uses the Raspberry Pi Compute Module 4 (CM4)
+as an example.
+
+\subsection{Raspberry Pi Compute Module and Custom Carrier Board}
+
+Unlike a standard Raspberry Pi 4 Model B, the Compute Module
+is designed to be integrated into a custom carrier board.
+
+The Compute Module contains the System on Chip (SoC), RAM,
+optional eMMC storage, and optional wireless connectivity.
+The carrier board provides product-specific peripherals,
+connectors, power supplies, and other supporting circuitry.
+
+Suppose that an industrial IoT gateway is designed with the
+hardware configuration shown in
+Table~\ref{tab:custom_carrier_hardware}.
+
+\begin{table}[htbp]
+	\centering
+	\renewcommand{\arraystretch}{1.3}
+	\caption{Hardware Configuration of a Custom Carrier Board}
+	\label{tab:custom_carrier_hardware}
+	
+	\begin{tabularx}{\textwidth}{lX}
+		\toprule
+		\textbf{Hardware} & \textbf{Connection} \\
+		\midrule
+		LM73 temperature sensor & I2C1, address \texttt{0x48} \\
+		DS3231 real-time clock & I2C1, address \texttt{0x68} \\
+		MCP2515 CAN controller & SPI0, CS0 \\
+		CAN interrupt & GPIO25 \\
+		RS485 transceiver & UART \\
+		Status LED & GPIO17 \\
+		Reset button & GPIO27 \\
+		Cooling fan & GPIO18 \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+The Raspberry Pi firmware and Linux kernel cannot automatically
+discover all these hardware connections. Therefore, they must
+be described in the Device Tree.
+
+\subsection{Why the Original DTB May Be Insufficient}
+
+The official CM4 Device Tree describes the Compute Module
+and its default board configuration. However, it does not
+necessarily describe the peripherals and electrical connections
+of a custom carrier board.
+
+Figure~\ref{fig:custom_carrier_architecture} illustrates
+the hardware architecture of the industrial IoT gateway.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[
+		node distance=1.2cm and 0.3cm,
+		bus/.style={
+			component,
+			minimum width=2.3cm
+		},
+		peripheral/.style={
+			component,
+			minimum width=2.3cm,
+			fill=green!8,
+			font=\small
+		}
+		]
+		
+		\node[component, minimum width=5cm] (soc)
+		{BCM2711 SoC\\Raspberry Pi CM4};
+		
+		\node[bus, below=of soc, xshift=-4.2cm]
+		(i2c) {I2C1};
+		
+		\node[bus, below=of soc, xshift=-1.4cm]
+		(spi) {SPI0};
+		
+		\node[bus, below=of soc, xshift=1.4cm]
+		(uart) {UART};
+		
+		\node[bus, below=of soc, xshift=4.2cm]
+		(gpio) {GPIO};
+		
+		\node[peripheral, below=of i2c]
+		(sensor) {LM73\\DS3231};
+		
+		\node[peripheral, below=of spi]
+		(can) {MCP2515\\CAN};
+		
+		\node[peripheral, below=of uart]
+		(rs485) {RS485};
+		
+		\node[peripheral, below=of gpio]
+		(misc) {LED\\Button\\Fan};
+		
+		\draw[connection] (soc.south) -- (i2c.north);
+		\draw[connection] (soc.south) -- (spi.north);
+		\draw[connection] (soc.south) -- (uart.north);
+		\draw[connection] (soc.south) -- (gpio.north);
+		
+		\draw[connection] (i2c) -- (sensor);
+		\draw[connection] (spi) -- (can);
+		\draw[connection] (uart) -- (rs485);
+		\draw[connection] (gpio) -- (misc);
+		
+	\end{tikzpicture}
+	
+	\caption{Hardware Architecture of a Custom Carrier Board}
+	\label{fig:custom_carrier_architecture}
+\end{figure}
+
+For example, although the Linux kernel may already contain
+an MCP2515 device driver, it does not automatically know:
+
+\begin{itemize}
+	\item Which SPI controller the MCP2515 is connected to.
+	\item Which chip-select signal it uses.
+	\item Which GPIO pin receives its interrupt signal.
+	\item What oscillator frequency it uses.
+\end{itemize}
+
+This information depends on the PCB design rather than
+the implementation of the device driver.
+
+\textbf{The Device Tree describes the hardware configuration,
+	whereas the device driver implements the logic required to
+	operate the hardware.}
+
+\subsection{Device Tree Source Hierarchy}
+
+In the Raspberry Pi Linux kernel source repository, the
+Device Tree source files for ARM64 are organized in a
+directory structure similar to the following:
+
+\begin{lstlisting}[style=embedded]
+	arch/arm64/boot/dts/broadcom/
+	|-- bcm2711.dtsi
+	|-- bcm2711-rpi.dtsi
+	|-- bcm2711-rpi-4-b.dts
+	|-- bcm2711-rpi-cm4.dts
+	`-- Makefile
+\end{lstlisting}
+
+The exact directory structure and source hierarchy may vary
+between kernel versions.
+
+\begin{table}[htbp]
+	\centering
+	\renewcommand{\arraystretch}{1.3}
+	\caption{Raspberry Pi Device Tree Source Files}
+	\label{tab:rpi_dts_files}
+	
+	\begin{tabularx}{\textwidth}{lX}
+		\toprule
+		\textbf{File} & \textbf{Responsibility} \\
+		\midrule
+		
+		\texttt{bcm2711.dtsi}
+		& SoC-level hardware description. \\
+		
+		\texttt{bcm2711-rpi.dtsi}
+		& Common Raspberry Pi hardware description. \\
+		
+		\texttt{bcm2711-rpi-4-b.dts}
+		& Raspberry Pi 4 Model B board description. \\
+		
+		\texttt{bcm2711-rpi-cm4.dts}
+		& Compute Module 4 board description. \\
+		
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+The \texttt{.dtsi} extension stands for Device Tree Source
+Include. It is conceptually similar to a C or C++ header file,
+allowing multiple board descriptions to reuse common hardware
+definitions.
+
+Figure~\ref{fig:dts_hierarchy} illustrates a simplified
+Device Tree source reuse hierarchy.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[node distance=1cm and 0.5cm]
+		
+		\node[component] (soc)
+		{\texttt{bcm2711.dtsi}\\SoC description};
+		
+		\node[component, below=of soc] (common)
+		{\texttt{bcm2711-rpi.dtsi}\\Common configuration};
+		
+		\node[component, below=of common, xshift=-4cm]
+		(pi4) {Pi 4B DTS};
+		
+		\node[component, below=of common]
+		(cm4) {CM4 DTS};
+		
+		\node[component, below=of common, xshift=4cm,
+		fill=green!10]
+		(custom) {Custom Board DTS};
+		
+		\node[component, below=of pi4] (pi4dtb)
+		{Pi 4B DTB};
+		
+		\node[component, below=of cm4] (cm4dtb)
+		{CM4 DTB};
+		
+		\node[component, below=of custom, fill=green!10]
+		(customdtb) {Custom DTB};
+		
+		\draw[connection] (soc) -- (common);
+		
+		\draw[connection] (common) -- (pi4);
+		\draw[connection] (common) -- (cm4);
+		\draw[connection] (common) -- (custom);
+		
+		\draw[connection] (pi4) -- (pi4dtb);
+		\draw[connection] (cm4) -- (cm4dtb);
+		\draw[connection] (custom) -- (customdtb);
+		
+	\end{tikzpicture}
+	
+	\caption{Simplified Device Tree Source Reuse Hierarchy}
+	\label{fig:dts_hierarchy}
+\end{figure}
+
+\subsection{Creating a Board-Specific DTS}
+
+Suppose that the product is named \texttt{industrial-gateway}.
+A new board-specific DTS file can be created:
+
+\begin{lstlisting}[style=embedded]
+	bcm2711-industrial-gateway.dts
+\end{lstlisting}
+
+For simplicity, the existing CM4 board description can be
+included and extended with additional hardware definitions.
+
+\begin{lstlisting}[
+	style=embedded,
+	caption={Device Tree Source for a Custom Industrial Gateway},
+	label={lst:industrial_gateway_dts}
+	]
+	#include "bcm2711-rpi-cm4.dts"
+	#include <dt-bindings/gpio/gpio.h>
+	#include <dt-bindings/interrupt-controller/irq.h>
+	
+	/ {
+		model = "Industrial IoT Gateway";
+		
+		compatible = "mycompany,industrial-gateway",
+		"raspberrypi,4-compute-module",
+		"brcm,bcm2711";
+		
+		can_osc: can-oscillator {
+			compatible = "fixed-clock";
+			#clock-cells = <0>;
+			clock-frequency = <16000000>;
+		};
+	};
+	
+	&i2c1 {
+		status = "okay";
+		clock-frequency = <100000>;
+		
+		temperature-sensor@48 {
+			compatible = "ti,lm73";
+			reg = <0x48>;
+		};
+		
+		rtc@68 {
+			compatible = "maxim,ds3231";
+			reg = <0x68>;
+		};
+	};
+	
+	&spi0 {
+		status = "okay";
+		
+		can@0 {
+			compatible = "microchip,mcp2515";
+			reg = <0>;
+			spi-max-frequency = <10000000>;
+			
+			interrupt-parent = <&gpio>;
+			interrupts = <25 IRQ_TYPE_LEVEL_LOW>;
+			
+			clocks = <&can_osc>;
+		};
+	};
+\end{lstlisting}
+
+The example describes three additional peripherals:
+
+\begin{itemize}
+	\item An LM73 temperature sensor connected to I2C1
+	at address \texttt{0x48}.
+	\item A DS3231 real-time clock connected to I2C1
+	at address \texttt{0x68}.
+	\item An MCP2515 CAN controller connected to SPI0,
+	using chip select 0, GPIO25 as its interrupt
+	signal, and a 16 MHz oscillator.
+\end{itemize}
+
+This is an illustrative DTS rather than a complete
+production-ready board description. The inherited nodes,
+pin multiplexing, electrical connections, and existing SPI
+device definitions must also be checked.
+
+For example, an inherited \texttt{spidev} node using the
+same chip-select signal must be disabled or removed.
+
+\begin{table}[htbp]
+	\centering
+	\renewcommand{\arraystretch}{1.3}
+	\caption{Device Tree Properties in the Custom Board DTS}
+	\label{tab:custom_dts_properties}
+	
+	\begin{tabularx}{\textwidth}{lX}
+		\toprule
+		\textbf{Property} & \textbf{Description} \\
+		\midrule
+		
+		\texttt{model}
+		& Human-readable board name. \\
+		
+		\texttt{compatible}
+		& Hardware compatibility identifiers. \\
+		
+		\texttt{\&i2c1}
+		& Reference to the existing I2C controller. \\
+		
+		\texttt{clock-frequency}
+		& I2C bus or oscillator frequency. \\
+		
+		\texttt{reg = <0x48>}
+		& I2C device address. \\
+		
+		\texttt{reg = <0>}
+		& SPI chip-select index. \\
+		
+		\texttt{interrupt-parent}
+		& Interrupt controller associated with the device. \\
+		
+		\texttt{interrupts}
+		& Interrupt number and trigger configuration. \\
+		
+		\texttt{clocks}
+		& Reference to the device clock source. \\
+		
+		\texttt{status}
+		& Indicates whether a hardware node is enabled. \\
+		
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Notice that no device driver is implemented in the DTS file.
+The DTS merely describes the hardware and its connections.
+
+\subsection{Why Use the Linux Kernel Build System?}
+
+A board-specific DTS may depend on other Device Tree source
+files and kernel header files.
+
+For example:
+
+\begin{lstlisting}[style=embedded]
+	#include "bcm2711-rpi-cm4.dts"
+	#include <dt-bindings/gpio/gpio.h>
+	#include <dt-bindings/interrupt-controller/irq.h>
+\end{lstlisting}
+
+The following property uses a macro defined in a kernel
+header file:
+
+\begin{lstlisting}[style=embedded]
+	interrupts = <25 IRQ_TYPE_LEVEL_LOW>;
+\end{lstlisting}
+
+The standalone Device Tree Compiler (DTC) does not directly
+process C preprocessor directives such as \texttt{\#include}
+or expand C macros.
+
+Consequently, the Linux kernel build system first invokes
+the C preprocessor and then passes the preprocessed source
+to the Device Tree Compiler.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[node distance=0.9cm]
+		
+		\node[component] (dts)
+		{Board DTS};
+		
+		\node[component, left=of dts] (dtsi)
+		{SoC DTSI};
+		
+		\node[component, right=of dts] (headers)
+		{Kernel Headers};
+		
+		\node[component, below=of dts,
+		fill=orange!10] (cpp)
+		{C Preprocessor\\Expand Includes and Macros};
+		
+		\node[component, below=of cpp] (source)
+		{Preprocessed Device Tree Source};
+		
+		\node[component, below=of source] (dtc)
+		{Device Tree Compiler (DTC)};
+		
+		\node[component, below=of dtc,
+		fill=green!10] (dtb)
+		{\texttt{bcm2711-industrial-gateway.dtb}};
+		
+		\draw[connection] (dts) -- (cpp);
+		\draw[connection] (dtsi) -- (cpp);
+		\draw[connection] (headers) -- (cpp);
+		
+		\draw[connection] (cpp) -- (source);
+		\draw[connection] (source) -- (dtc);
+		\draw[connection] (dtc) -- (dtb);
+		
+	\end{tikzpicture}
+	
+	\caption{Device Tree Compilation Process}
+	\label{fig:device_tree_compilation}
+\end{figure}
+
+The Linux kernel build system also provides dependency
+tracking, board-specific build targets, and optional
+Device Tree binding validation.
+
+It is possible to invoke the C preprocessor and DTC
+manually. However, using the kernel build system is
+generally more convenient when the DTS depends on
+existing kernel source files.
+
+\subsection{Building a Custom DTB}
+
+\subsubsection{Downloading the Raspberry Pi Linux Source}
+
+The Raspberry Pi Linux kernel source can be downloaded
+from its Git repository:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	git clone https://github.com/raspberrypi/linux.git
+	cd linux
+\end{lstlisting}
+
+For a production system, a specific kernel branch, tag,
+or commit should be selected and pinned to maintain
+compatibility with the deployed kernel.
+
+\subsubsection{Installing Build Dependencies}
+
+On an Ubuntu development machine, install the required
+build tools:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	sudo apt install \
+	build-essential \
+	gcc-aarch64-linux-gnu \
+	bc bison flex \
+	libssl-dev libelf-dev \
+	device-tree-compiler
+\end{lstlisting}
+
+\subsubsection{Adding the Custom DTS}
+
+Place the custom DTS file in the following directory:
+
+\begin{lstlisting}[style=embedded]
+	arch/arm64/boot/dts/broadcom/
+\end{lstlisting}
+
+The directory should now contain:
+
+\begin{lstlisting}[style=embedded]
+	arch/arm64/boot/dts/broadcom/
+	|-- bcm2711.dtsi
+	|-- bcm2711-rpi.dtsi
+	|-- bcm2711-rpi-4-b.dts
+	|-- bcm2711-rpi-cm4.dts
+	|-- bcm2711-industrial-gateway.dts
+	`-- Makefile
+\end{lstlisting}
+
+Add the custom DTB target to the corresponding Makefile:
+
+\begin{lstlisting}[style=embedded]
+	dtb-$(CONFIG_ARCH_BCM2835) += bcm2711-industrial-gateway.dtb
+\end{lstlisting}
+
+The exact Makefile organization may vary between kernel
+branches.
+
+\subsubsection{Configuring the Kernel Build}
+
+Set the target architecture and cross-compiler prefix:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	export ARCH=arm64
+	export CROSS_COMPILE=aarch64-linux-gnu-
+\end{lstlisting}
+
+Load the default kernel configuration for BCM2711:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	make bcm2711_defconfig
+\end{lstlisting}
+
+\subsubsection{Compiling the Device Tree}
+
+Compile all configured Device Tree files:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	make -j$(nproc) dtbs
+\end{lstlisting}
+
+Alternatively, compile only the custom DTB:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	make broadcom/bcm2711-industrial-gateway.dtb
+\end{lstlisting}
+
+To display the actual commands executed by the kernel
+build system, use:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	make V=1 broadcom/bcm2711-industrial-gateway.dtb
+\end{lstlisting}
+
+The generated DTB is located at:
+
+\begin{lstlisting}[style=embedded]
+	arch/arm64/boot/dts/broadcom/
+	bcm2711-industrial-gateway.dtb
+\end{lstlisting}
+
+\textbf{It is not necessary to recompile the Linux kernel
+	image or kernel modules merely because the Device Tree
+	has been modified.}
+
+This assumes that the existing kernel already contains
+the necessary device drivers and supports the Device
+Tree bindings used by the custom DTS.
+
+\subsection{Deploying the Custom DTB}
+
+Copy the generated DTB to the Raspberry Pi boot partition:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	sudo cp bcm2711-industrial-gateway.dtb \
+	/boot/firmware/
+\end{lstlisting}
+
+Modify the Raspberry Pi boot configuration file:
+
+\begin{lstlisting}[style=embedded]
+	/boot/firmware/config.txt
+\end{lstlisting}
+
+Specify the custom DTB:
+
+\begin{lstlisting}[style=embedded]
+	[all]
+	device_tree=bcm2711-industrial-gateway.dtb
+\end{lstlisting}
+
+During the next boot, the Raspberry Pi boot firmware
+loads the specified DTB instead of automatically selecting
+the standard board DTB.
+
+The firmware may still apply additional Device Tree
+parameters, overlays, and hardware-specific modifications
+before passing the final DTB to the Linux kernel.
+
+Reboot the system:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	sudo reboot
+\end{lstlisting}
+
+\subsection{Verifying the Custom Device Tree}
+
+After the system has booted, verify the board model:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	cat /proc/device-tree/model
+\end{lstlisting}
+
+The expected output is:
+
+\begin{lstlisting}[style=embedded]
+	Industrial IoT Gateway
+\end{lstlisting}
+
+Inspect the registered I2C and SPI devices:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	ls /sys/bus/i2c/devices/
+	ls /sys/bus/spi/devices/
+\end{lstlisting}
+
+Inspect the hardware monitoring and real-time clock
+interfaces:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	ls /sys/class/hwmon/
+	ls /dev/rtc*
+\end{lstlisting}
+
+Inspect the network interfaces, including CAN interfaces:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	ip link show
+\end{lstlisting}
+
+If the required device drivers are available and
+successfully initialized, the Linux kernel may expose
+the interfaces shown in
+Table~\ref{tab:custom_hardware_interfaces}.
+
+\begin{table}[htbp]
+	\centering
+	\renewcommand{\arraystretch}{1.3}
+	\caption{Linux Interfaces for Custom Hardware}
+	\label{tab:custom_hardware_interfaces}
+	
+	\begin{tabularx}{\textwidth}{lX}
+		\toprule
+		\textbf{Hardware} & \textbf{Linux Interface} \\
+		\midrule
+		
+		LM73 temperature sensor
+		& \texttt{/sys/class/hwmon/hwmonX/} \\
+		
+		DS3231 real-time clock
+		& \texttt{/dev/rtcX} \\
+		
+		MCP2515 CAN controller
+		& Network interface such as \texttt{can0} \\
+		
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+The actual device numbers and interface names depend on
+the device registration order and system configuration.
+
+The final running Device Tree can also be exported
+as a human-readable DTS file:
+
+\begin{lstlisting}[style=embedded, language=bash]
+	sudo dtc -I fs -O dts \
+	-o running.dts \
+	/sys/firmware/devicetree/base
+\end{lstlisting}
+
+This is useful for verifying the hardware description
+that was actually received and processed by the kernel.
+
+\subsection{Using Device Tree Overlays Instead}
+
+Building a complete custom base DTB is not always
+necessary. The same peripherals can often be described
+using Device Tree overlays.
+
+For example, the Raspberry Pi boot configuration
+may contain:
+
+\begin{lstlisting}[style=embedded]
+	dtparam=i2c_arm=on
+	dtparam=spi=on
+	
+	dtoverlay=i2c-rtc,ds3231
+	dtoverlay=mcp2515-can0,oscillator=16000000,interrupt=25
+	dtoverlay=my-lm73
+\end{lstlisting}
+
+In this example, \texttt{my-lm73} represents a custom
+overlay that must be created and installed separately.
+
+The Raspberry Pi boot firmware applies the specified
+overlays to the base DTB during the boot process.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[node distance=1cm]
+		
+		\node[component] (base)
+		{Official Base DTB};
+		
+		\node[component, left=of base] (config)
+		{\texttt{config.txt}};
+		
+		\node[component, right=of base] (overlay)
+		{Custom DTBO};
+		
+		\node[component, below=of base,
+		fill=orange!10] (firmware)
+		{Raspberry Pi Boot Firmware};
+		
+		\node[component, below=of firmware,
+		fill=green!10] (final)
+		{Final DTB in RAM};
+		
+		\node[component, below=of final] (kernel)
+		{Linux Kernel};
+		
+		\draw[connection] (base) -- (firmware);
+		\draw[connection] (config) -- (firmware);
+		\draw[connection] (overlay) -- (firmware);
+		
+		\draw[connection] (firmware) -- (final);
+		
+		\draw[connection] (final) -- node[right] {
+			\small Physical address in \texttt{x0}
+		} (kernel);
+		
+	\end{tikzpicture}
+	
+	\caption{Applying Device Tree Overlays During Boot}
+	\label{fig:device_tree_overlay_boot}
+\end{figure}
+
+Table~\ref{tab:overlay_vs_base_dtb} compares Device Tree
+overlays with custom base DTBs.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.4}
+	\caption{Comparison of Device Tree Overlays and Custom Base DTBs}
+	\label{tab:overlay_vs_base_dtb}
+	
+	\begin{tabularx}{\textwidth}{
+			>{\raggedright\arraybackslash}p{0.35\textwidth}
+			*{2}{>{\raggedright\arraybackslash}X}
+		}
+		\toprule
+		\textbf{Feature} &
+		\textbf{Device Tree Overlay} &
+		\textbf{Custom Base DTB} \\
+		\midrule
+		
+		Enable existing peripherals
+		& Excellent & Supported \\
+		
+		Add external sensors
+		& Excellent & Supported \\
+		
+		Change GPIO configuration
+		& Supported & Supported \\
+		
+		Modify board-wide configuration
+		& Possible & More natural \\
+		
+		Remove inherited hardware definitions
+		& Limited & Supported at source level \\
+		
+		Describe complex custom PCB
+		& Possible & Often easier to maintain \\
+		
+		Requires kernel source tree
+		& Not necessarily & Usually convenient \\
+		
+		Requires kernel recompilation
+		& No & No \\
+		
+		Maintenance requirements
+		& Maintain compatibility with the base DTB
+		& Maintain the complete board-specific DTS \\
+		
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+The choice between these approaches primarily depends
+on the complexity of the hardware configuration and
+the long-term maintenance requirements of the product.
+
+\subsection{Selecting an Appropriate Approach}
+
+There are four common levels of hardware and kernel
+customization.
+
+\begin{table}[htbp]
+	\centering
+	\renewcommand{\arraystretch}{1.4}
+	\caption{Levels of Raspberry Pi Hardware Customization}
+	\label{tab:rpi_customization_levels}
+	
+	\begin{tabularx}{\textwidth}{
+			>{\raggedright\arraybackslash}p{0.32\textwidth}
+			X
+		}
+		\toprule
+		\textbf{Approach} & \textbf{Typical Use Case} \\
+		\midrule
+		
+		Modify \texttt{config.txt}
+		& Enable standard I2C, SPI, UART, and other
+		existing hardware interfaces. \\
+		
+		Compile a custom DTBO
+		& Add sensors, CAN controllers, real-time clocks,
+		and other external peripherals. \\
+		
+		Compile a custom base DTB
+		& Maintain a complete hardware description for
+		a custom production board. \\
+		
+		Compile a custom Linux kernel
+		& Add unsupported drivers, change kernel
+		configuration, or modify kernel functionality. \\
+		
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+These approaches are not mutually exclusive. A production
+embedded system may use a custom Linux kernel, a custom
+base DTB, and several Device Tree overlays simultaneously.
+
+\subsection{An Analogy with C++}
+
+For a C++ developer, Device Tree source organization
+can be understood using the conceptual analogy shown
+in Table~\ref{tab:device_tree_cpp_analogy}.
+
+\begin{table}[htbp]
+	\centering
+	\renewcommand{\arraystretch}{1.3}
+	\caption{Conceptual Analogy Between Device Tree and C++}
+	\label{tab:device_tree_cpp_analogy}
+	
+	\begin{tabularx}{\textwidth}{lX}
+		\toprule
+		\textbf{Device Tree Component} &
+		\textbf{C++ Analogy} \\
+		\midrule
+		
+		SoC \texttt{.dtsi}
+		& Reusable base definition. \\
+		
+		Board \texttt{.dts}
+		& Board-specific specialization. \\
+		
+		Device Tree overlay
+		& Configuration patch. \\
+		
+		\texttt{\#include}
+		& Header file inclusion. \\
+		
+		Device Tree Compiler
+		& Binary data compiler. \\
+		
+		Device Tree Blob
+		& Serialized hardware configuration. \\
+		
+		Linux kernel driver
+		& Hardware implementation. \\
+		
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+This analogy is conceptual. Device Tree does not implement
+C++ inheritance or polymorphism.
+
+Unlike a C++ compiler, which generates executable machine
+instructions, the Device Tree Compiler generates a
+serialized binary representation of a hardware description.
+
+\subsection{Production Deployment}
+
+For a production batch of 100 identical embedded devices,
+it is unnecessary to generate 100 different DTBs or
+recompile the Linux kernel for every device.
+
+A single production image can contain:
+
+\begin{itemize}
+	\item The official precompiled Raspberry Pi Linux kernel.
+	\item The custom board-specific DTB.
+	\item Optional Device Tree overlays.
+	\item The Raspberry Pi boot configuration.
+	\item The root filesystem.
+	\item The embedded application and its dependencies.
+	\item System services and configuration files.
+\end{itemize}
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[node distance=1cm]
+		
+		\node[component] (kernel)
+		{Precompiled Kernel};
+		
+		\node[component, left=of kernel] (dtb)
+		{Custom DTB};
+		
+		\node[component, right=of kernel] (rootfs)
+		{Root Filesystem};
+		
+		\node[component, below=of kernel,
+		fill=orange!10] (build)
+		{Image Build System};
+		
+		\node[component, below=of build,
+		fill=green!10] (image)
+		{Production Disk Image};
+		
+		\node[component, below=of image, xshift=-4cm]
+		(dev1) {Device 001};
+		
+		\node[component, below=of image]
+		(dev2) {Device 002};
+		
+		\node[component, below=of image, xshift=4cm]
+		(dev100) {Device 100};
+		
+		\draw[connection] (kernel) -- (build);
+		\draw[connection] (dtb) -- (build);
+		\draw[connection] (rootfs) -- (build);
+		
+		\draw[connection] (build) -- (image);
+		
+		\draw[connection] (image) -- (dev1);
+		\draw[connection] (image) -- (dev2);
+		\draw[connection] (image) -- (dev100);
+		
+	\end{tikzpicture}
+	
+	\caption{Deploying a Single Production Image to Multiple Devices}
+	\label{fig:production_image_deployment}
+\end{figure}
+
+Device-specific information, such as machine IDs, SSH host
+keys, registration identifiers, and private keys, should
+be generated or provisioned individually rather than
+duplicated in the shared production image.
+
+\subsection{Summary}
+
+The main purpose of building a custom DTB from the Linux
+kernel source tree is to reuse existing SoC hardware
+descriptions while maintaining a board-specific hardware
+configuration under version control.
+
+The following distinctions are particularly important:
+
+\begin{itemize}
+	\item The DTS is a human-readable hardware description.
+	\item The DTSI provides reusable hardware definitions.
+	\item The DTB is a serialized binary hardware description.
+	\item The DTBO provides modifications to a base Device Tree.
+	\item The boot firmware loads and prepares the final DTB.
+	\item The Linux kernel parses the DTB and registers devices.
+	\item Device drivers implement the logic required to
+	operate the hardware.
+\end{itemize}
+
+Building a custom DTB does not necessarily require
+recompiling the Linux kernel. As long as the existing
+kernel supports the required hardware and Device Tree
+bindings, a precompiled kernel can be combined with a
+custom DTB to produce a complete embedded Linux system.
+
+This separation between hardware descriptions and
+device driver implementations allows a single Linux
+kernel image to support multiple hardware configurations.
+
+
+
+
+\section{Customize image}
+\par There are three projects you can use to customize your own Linux: OpenWrt, buildroot and Yocto. In addition to general-purpose Linux, there are specialized distributions designed for embedded and custom hardware. OpenWrt is a Linux distribution tailored for routers and network appliances; it is lightweight, modular, and optimized for devices with limited memory and storage.
+
+
+\par Yocto is a flexible build system for creating custom Linux distributions. It is not a distribution itself but a collection of tools and metadata that lets developers define exactly which packages, libraries, and configuration options are included in a target system.
+
+\par Buildroot can automatically generate a complete embedded Linux system, including:
+\begin{enumerate}
+	\item Cross-compilation toolchain (GCC, binutils, glibc or musl)
+	\item  Linux kernel
+	\item  Root filesystem
+	\item  Bootloader, such as U-Boot
+	\item  System libraries and applications, such as BusyBox, OpenSSL and Python
+	\item  Bootable system images
+\end{enumerate}
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.4}
+	\setlength{\tabcolsep}{4pt}
+	\caption{Comparison of Embedded Linux Build Systems}
+	\label{tab:embedded_linux_build_systems}
+	
+	\begin{tabularx}{\textwidth}{
+			>{\raggedright\arraybackslash}p{0.25\textwidth}
+			*{5}{>{\centering\arraybackslash}X}
+		}
+		\toprule
+		\textbf{Feature} &
+		\textbf{Modify Existing Image} &
+		\textbf{pi-gen} &
+		\textbf{rpi-image-gen} &
+		\textbf{Buildroot} &
+		\textbf{Yocto} \\
+		\midrule
+		
+		Requires existing OS image
+		& Yes & No & No & No & No \\
+		
+		Builds rootfs
+		& No & Yes & Yes & Yes & Yes \\
+		
+		Uses precompiled Debian packages
+		& Existing packages & Yes & Yes
+		& No, generally & No, generally \\
+		
+		Compiles Linux kernel by default
+		& No & No & No & If enabled & Typically \\
+		
+		Compiles DTB from kernel source
+		& No & No & No & If configured & Typically \\
+		
+		Generates customized disk image
+		& Yes & Yes & Yes & Yes & Yes \\
+		
+		Build time
+		& Short & Medium & Medium & Longer & Longer \\
+		
+		Customization flexibility
+		& Moderate & High & High & Very high & Very high \\
+		
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+
+
+
+\section{Init and systemd}
+
+\par /init comes from initramfs. After the root filesystem is ready, initramfs switches root and runs /sbin/init. most modern Linux distributions that use systemd, /sbin/init is a symbolic link to the systemd executable.
+
+\subsection{Systemd unit}
+\par systemd is a modern init system and service manager for Linux, designed to replace traditional tools like: SysVinit (classic init scripts), init.d.
+
+\par /etc/inittab is system V init config. it uses scripts in /etc/init.d/. run level directories is in /etc/rc0.d and each contains symlins like s10network. Limitations of SysV init.
+\begin{itemize}
+	\item Sequential startup (slow)
+	\item Hardcoded order (S10, S20, \ldots)
+	\item No dependency awareness
+	\item Hard to manage complex systems
+\end{itemize}
+
+\par Why systemd replaced it
+\textbf{Modern systemd:}
+\begin{itemize}
+	\item Uses dependencies instead of numbers
+	\item Starts services in parallel
+	\item Replaces runlevels with targets
+\end{itemize}
+
+\par Some common systemd units: ssh.service cron.service networking.service docker.service.
+
+\par There are two main directories for systemd configuration: the system unit directory (global configuration; usually /lib/systemd/system or /usr/lib/systemd/system) and the system configuration directory (local definitions; usually /etc/systemd/system).
+
+\par To know all the unit files, use below two commands:
+\begin{lstlisting}
+	systemctl list-units  #currently loaded/running units
+	systemctl list-unit-files #all installed unit files
+\end{lstlisting}
+
+\par "enable" will affect boot behavior and "start" affect current runtime. enable needs instructions on where to hook the unit into the boot graph—and those instructions live in the [Install] section.
+
+\begin{lstlisting}
+	[Install]
+	WantedBy=multi-user.target
+	
+	/etc/systemd/system/multi-user.target.wants/foo.service -> /lib/systemd/system/foo.service
+\end{lstlisting}
+
+\par /lib/systemd/system/  Default unit files provided by packages (like cron, ssh, nginx, etc.) Installed automatically when you install software
+
+\par /etc/systemd/system/  Used for: Custom unit files (you create). Overrides of default service files. Safer to edit — these take priority over /lib/systemd/system/
+
+\par To prevent confusion, stick to this rule: avoid making changes to the system unit directory, because your distribution will maintain it for you. Make your local changes to the system configuration directory. This general rule also applies system wide. When given the choice between modifying something in /usr and /etc, always change /etc. You should normally put your own unit files in the system configuration directory (/etc/systemd/system) so that you won’t confuse them with anything that came with your distribution and so that the distribution won’t overwrite them when you upgrade.
+
+\par If your system has /usr/lib/systemd and /etc/systemd directories, you have systemd. If you have an /etc/inittab file, you’re probably running System V init. The systemd init is one of the newest init implementations on Linux. In addition to handling the regular boot process, systemd aims to incorporate the functionality of a number of standard Unix services, such as cron and inetd. It takes some inspiration from Apple’s launchd.
+
+\par However, if you’ve changed a unit configuration file, you can tell systemd to reload the file in one of two ways:
+\begin{lstlisting}
+	systemctl reload unit  #Reloads just the configuration for unit.
+	systemctl daemon-reload #Reloads all unit configurations.
+\end{lstlisting}
+
+\par if you change unit, use  daemon-reload. if you change config, such as nginx.conf, use reload, and it will not interrupt service.
+\begin{lstlisting}
+	vim my.service
+	systemctl daemon-reload
+	systemctl restart my.service
+\end{lstlisting}
+
+\par One way that systemd is more ambitious than previous versions of init is that it doesn’t just operate processes and services; it can also manage filesystem mounts, monitor network connection requests, run timers, and more. Each capability is called a unit type, and each specific function (such as a service) is called a unit. When you turn on a unit, you activate it. Each unit has its own configuration file;
+
+\begin{table}[h]
+	\centering
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{Type} & \textbf{Suffix} & \textbf{Description} \\ \hline
+		service & .service & Manage and start services (most common) \\ \hline
+		mount & .mount & Mount filesystems \\ \hline
+		device & .device & Represent hardware devices \\ \hline
+		target & .target & Group units (similar to runlevels) \\ \hline
+		socket & .socket & Socket-based activation \\ \hline
+		timer & .timer & Scheduled tasks (replacement for cron) \\ \hline
+	\end{tabular}
+	\caption{systemd Unit Types}
+\end{table}
+
+\par One unit is just a file.
+\begin{lstlisting}
+	[Unit]
+	Description=My Web Server
+	
+	[Service]
+	ExecStart=/usr/bin/python3 -m http.server 8080
+	
+	[Install]
+	WantedBy=multi-user.target
+\end{lstlisting}
+
+\par Open a terminal and create a new service file under /etc/systemd/system/, for example:  sudo vim /etc/systemd/system/myservice.service
+\begin{lstlisting}
+	[Unit]
+	Description=My Service After Time Sync
+	After=network-online.target time-sync.target
+	Wants=network-online.target time-sync.target
+	
+	[Service]
+	Type=simple
+	ExecStart=/usr/bin/echo "Time synced, service started"
+	Restart=always
+	
+	[Install]
+	WantedBy=multi-user.target
+\end{lstlisting}
+
+\par If your unit file has an [Install] section, you need to “enable” the unit before activating it and disable it before remove it. 
+
+\par One of systemd’s features is the ability to delay a unit startup until it is absolutely needed. You need to define a resource unit R and relationship between you unit A.
+
+\par As systemd has grown in popularity, it has grown to include support for a few tasks not related to startup and service management, both directly and through auxiliary compatibility layers. You may notice the numerous programs in /lib/systemd; these are the executables related to those functions. such as udevd, journald and resolved. Their name usually start with systemd-
 
 \section{File and Dir}
 
@@ -733,6 +2042,86 @@ mount -t nfs 192.168.1.10:/remote/path /mnt  #client
 
 mount -t cifs //server/share /mnt # use of cifs, 
 \end{lstlisting}
+
+% Required packages:
+% \usepackage{booktabs}
+% \usepackage{tabularx}
+% \usepackage{array}
+
+
+	\begin{tabularx}{\textwidth}{
+			>{\raggedright\arraybackslash\bfseries}p{0.24\textwidth}
+			>{\raggedright\arraybackslash}X
+			>{\raggedright\arraybackslash}X
+			>{\raggedright\arraybackslash}X
+		}
+		\toprule
+		Feature & \textbf{SSHFS} & \textbf{NFS} & \textbf{SMB} \\
+		\midrule
+		
+		Full name
+		& SSH Filesystem
+		& Network File System
+		& Server Message Block \\
+		
+		Underlying protocol
+		& SFTP over SSH
+		& NFS/RPC
+		& SMB \\
+		
+		Default port
+		& 22
+		& 2049
+		& 445 \\
+		
+		Linux client implementation
+		& FUSE userspace
+		& Kernel space
+		& Kernel space \\
+		
+		Performance
+		& Generally lower
+		& Generally high
+		& Generally high \\
+		
+		Encryption
+		& Always through SSH
+		& Optional
+		& Supported by SMB 3 \\
+		
+		Authentication
+		& SSH password/key
+		& UID/GID or Kerberos
+		& Password/Kerberos \\
+		
+		Linux compatibility
+		& Excellent
+		& Excellent
+		& Excellent \\
+		
+		Windows compatibility
+		& Additional software
+		& Limited/native on some editions
+		& Native \\
+		
+		POSIX filesystem semantics
+		& Partial
+		& Strong
+		& Depends on configuration \\
+		
+		Configuration complexity
+		& Low
+		& Medium
+		& Medium \\
+		
+		Best use case
+		& Remote development
+		& Linux-to-Linux sharing
+		& Windows-to-Linux sharing \\
+		
+		\bottomrule
+	\end{tabularx}
+
 
 
 \subsection{Permission or file mode}
@@ -965,18 +2354,23 @@ My cat chased a caterpillar
 
 \subsection{Shell basic}
 
-1) 0:46 Ctrl+R
-2) 2:01 sudo !!
-3) 3:19 cd - (also pushd/popd)
-4) 4:18 alias
-5) 5:51 grep -rni (also ripgrep)
-6) 7:13 find ... -exec
-7) 8:44 du -sh * | sort -h (also ncdu)
-8) 10:07 tail -f
-9) 11:27 watch
-10) 12:43 rsync -avh --progress
+	\linuxcommand{shopt} is a command, you can use it to check common shell configuration. The common two is histappend and huponexit
 
-	If the last character of the prompt is a hash mark (\#) rather than a dollar sign, the terminal session has superuser privileges.
+	Some commons used commands in shell
+\begin{itemize}
+	\item Ctrl+R
+	\item sudo !! \# Repeat the previous command with root privileges.
+	\item cd - (also pushd/popd)
+	\item alias
+	\item grep -rni (also ripgrep)
+	\item find ... -exec
+	\item du -sh * | sort -h (also ncdu)
+	\item tail -f
+	\item watch   \# Watch free -h By default, it executes the command every two seconds.
+	\item rsync -avh --progress
+\end{itemize}
+
+	\par If the last character of the prompt is a hash mark (\#) rather than a dollar sign, the terminal session has superuser privileges.
 
 	\par When you run a command in shell, it will fork, exec and wait, When you understand fork and exec, then it understands background job, (no wait), and know parent and child relationship. 
 	
@@ -1340,14 +2734,118 @@ count=12
 echo $count
 \end{lstlisting}
 
-
-	
 	\par print the contains of variable (HOME) and not the HOME. You must use \$ followed by variable name to print variable. \verb= echo $HOME= print the variable contents. And \verb=echo HOME= just print "HOME" string. It's a little confused for a C programmer, but you need to be used to it. 
 
 
 \subsection{Terminal tips and key shortcut}
 
 	In terminal, Ctrl+C is not for copying here. It is a control character: sends SIGINT to stop a running command (like killing ping, or interrupting a script). To copy in the terminal, use: Ctrl+Shift+C – Copy; and Ctrl+Shift+V – Paste
+	
+
+The copy-and-paste shortcuts depend on the terminal
+application rather than the Linux shell itself.
+
+
+	\begin{tabularx}{\textwidth}{
+			>{\raggedright\arraybackslash}X
+			>{\raggedright\arraybackslash}X
+			>{\raggedright\arraybackslash}X
+		}
+		\toprule
+		\textbf{Terminal}
+		& \textbf{Copy}
+		& \textbf{Paste} \\
+		\midrule
+		
+		WSL2 (Windows Terminal)
+		& \texttt{Ctrl+Shift+C}
+		& \texttt{Ctrl+Shift+V} \\
+		
+		VS Code integrated terminal
+		& \texttt{Ctrl+C} (with selection)
+		& \texttt{Ctrl+V} \\
+		
+		MobaXterm
+		& Select text with mouse
+		& Right-click or \texttt{Shift+Insert} \\
+		
+		Traditional Linux terminal
+		& \texttt{Ctrl+Shift+C}
+		& \texttt{Ctrl+Shift+V} \\
+		
+		VS Code text editor
+		& \texttt{Ctrl+C}
+		& \texttt{Ctrl+V} \\
+		
+		
+		\bottomrule
+	\end{tabularx}
+
+
+These shortcuts represent common default behaviors and
+may vary depending on the terminal configuration.
+
+\subsubsection{Common Linux Terminal Shortcuts}
+
+Historically, many keyboard shortcuts have special
+meanings in Unix and Linux terminals. Some are handled
+by the terminal driver, while others are provided by
+the Bash Readline library.
+
+
+The Readline shortcuts listed above assume the default
+Emacs editing mode in Bash. Some shortcuts may be
+intercepted by the terminal application.
+
+\subsection{Bash History Expansion Shortcuts}
+
+Bash provides history expansion mechanisms that allow
+users to reuse previously executed commands and arguments.
+
+	\begin{tabularx}{\textwidth}{
+			>{\ttfamily}l
+			>{\raggedright\arraybackslash}X
+		}
+		\toprule
+		\textnormal{\textbf{Expression}}
+		& \textbf{Description} \\
+		\midrule
+		
+		!!
+		& Repeat the previous command \\
+		
+		sudo !!
+		& Repeat the previous command with root privileges \\
+		
+		!\$
+		& Retrieve the last argument of the previous command \\
+		
+		!*
+		& Retrieve all arguments of the previous command \\
+		
+		!123
+		& Execute history entry number 123 \\
+		
+		!-2
+		& Execute the second-to-last command \\
+		
+		!grep
+		& Execute the most recent command beginning with
+		\texttt{grep} \\
+		
+		!!:p
+		& Display the previous command without executing it \\
+		
+		history
+		& Display the command history \\
+		
+		\bottomrule
+	\end{tabularx}
+
+
+History expansion is performed by Bash before the
+expanded command is executed. Therefore, users should
+exercise caution when using \texttt{sudo !!}.
 
 \begin{tabular}{|l|l|}
 \hline
@@ -1448,133 +2946,55 @@ Clipboard & Ctrl+Shift+C / V      \\
 	 
 \fi	 
 	 
+\subsection{User}
+\par A multiuser system must provide basic support for user security in three areas: identification, authentication, and authorization. The identification portion of security answers the question of who users are. The authentication piece asks users to prove that they are who they say they are. Finally, authorization is used to define and limit what users are allowed to do.
+
+\par \linuxcommand{cat /etc/passwd} will tell you all the users and which shell they are using.  
+
+\par Don't log in root, you can use \linuxcommand{sudo} follow your command
+
+\par \linuxcommand{whoami} tell you account information.
+
+\par sudo visudo, then In the bottom of the file, add the following line:
+\begin{lstlisting}
+	$USER ALL=(ALL) NOPASSWD: ALL
+\end{lstlisting}		
+it will disable sudo passwd
+
+\par run passwd user as the superuser. Use adduser and userdel to add and remove users, respectively. don't edite /etc/passwd directly. If yo have to edit text, you can use vipw programme. 
+
+\par In fact, you’ll rarely even use them, because most users now log in either through a graphical interface such as gdm or remotely with SSH, neither of which uses getty or login.
+	 
+
 \subsection{Time}
 
 	\par For Linux file time: there are three time stamps: atime (access time), it is when the file was last read.  ctime is the inode change time, while mtime is the file modification time.  mtime changes when you write to the file. It is the age of the data in the file. \textbf{Whenever atime or mtime changes, so does ctime, except you use touch command} But ctime changes a few extra times. For example, it will change if you change the owner or the permissions on the file.  
 
 	\par timestamp will be used in many linux commands, ls -l will show modification time. and you can use \linuxcommand{stat fileName} to see all the three time. The can be used in find command. 
 
-	\par atime sometimes will not updated by visiting a file. Atime updates are by far the biggest IO performance deficiency that Linux has today. So sometimes it's disable when mount in option in /etc/fstab
+	\par cat and touch will change atime. But atime sometimes will not updated because it's the biggest IO performance deficiency that Linux has today. So sometimes it's disable when mount in option in /etc/fstab, relatime is commonly the default mount option on modern Linux systems. Use below command to check. 
+\begin{lstlisting}
+findmnt -T . -o TARGET,SOURCE,FSTYPE,OPTIONS
+\end{lstlisting}
 
 	\par \linuxcommand{touch} can change time of a file or you can use it to produce an empty file.  \linuxcommand{touch -a existFile} change access time and ctime. \linuxcommand{touch -t existFile} change modify time and ctime. \linuxcommand{touch -c existFile} change a,c and m time. 
             
-	\par \linuxcommand{touch -t YYMMDDHHmm} will set mtime and atime to the date you want and it sets ctime to \textbf{NOW}. You have complete control over mtime, but the system stays in control of ctime. So mtime is a little bit like the date on a letter while ctime is like the postmark on the envelope. System use ctime to do backup job. An example can be found in my evernote book mark. 
+	\par \linuxcommand{touch -t YYMMDDHHmm} will set mtime and atime to the date you want and it sets ctime to \textbf{NOW}. You have complete control over mtime, but the system stays in control of ctime. So mtime is a little bit like the date on a letter while ctime is like the postmark on the envelope. System use ctime to do backup job.
 		
-	
-\section{Systemd unit}
-	\par systemd is a modern init system and service manager for Linux, designed to replace traditional tools like: SysVinit (classic init scripts), init.d.
-	
-	\par /etc/inittab is system V init config. it uses scripts in /etc/init.d/. runlevel directories is in /etc/rc0.d and each contains symlins like s10network. Limitations of SysV init.
-	\begin{itemize}
-	    \item Sequential startup (slow)
-	    \item Hardcoded order (S10, S20, \ldots)
-	    \item No dependency awareness
-	    \item Hard to manage complex systems
-	\end{itemize}
-	
-	\par Why systemd replaced it
-	\textbf{Modern systemd:}
-	\begin{itemize}
-	    \item Uses dependencies instead of numbers
-	    \item Starts services in parallel
-	    \item Replaces runlevels with targets
-	\end{itemize}
-	
-	\par Some common systemd units: ssh.service cron.service networking.service docker.service.
-	
-	\par There are two main directories for systemd configuration: the system unit directory (global configuration; usually /lib/systemd/system or /usr/lib/systemd/system) and the system configuration directory (local definitions; usually /etc/systemd/system).
-	
-	\par To know all the unit files, use below two commands:
-\begin{lstlisting}
-systemctl list-units  #currently loaded/running units
-systemctl list-unit-files #all installed unit files
-\end{lstlisting}
-	
-	\par "enable" will affect boot behavior and "start" affect current runtime. enable needs instructions on where to hook the unit into the boot graph—and those instructions live in the [Install] section.
-	
-\begin{lstlisting}
-[Install]
-WantedBy=multi-user.target
-
-/etc/systemd/system/multi-user.target.wants/foo.service -> /lib/systemd/system/foo.service
-\end{lstlisting}
-	
-	\par /lib/systemd/system/  Default unit files provided by packages (like cron, ssh, nginx, etc.) Installed automatically when you install software
-	
-	\par /etc/systemd/system/  Used for: Custom unit files (you create). Overrides of default service files. Safer to edit — these take priority over /lib/systemd/system/
-
-	\par To prevent confusion, stick to this rule: avoid making changes to the system unit directory, because your distribution will maintain it for you. Make your local changes to the system configuration directory. This general rule also applies system wide. When given the choice between modifying something in /usr and /etc, always change /etc. You should normally put your own unit files in the system configuration directory (/etc/systemd/system) so that you won’t confuse them with anything that came with your distribution and so that the distribution won’t overwrite them when you upgrade.
-
-	\par If your system has /usr/lib/systemd and /etc/systemd directories, you have systemd. If you have an /etc/inittab file, you’re probably running System V init. The systemd init is one of the newest init implementations on Linux. In addition to handling the regular boot process, systemd aims to incorporate the functionality of a number of standard Unix services, such as cron and inetd. It takes some inspiration from Apple’s launchd.
-
-	\par However, if you’ve changed a unit configuration file, you can tell systemd to reload the file in one of two ways:
-\begin{lstlisting}
-systemctl reload unit  #Reloads just the configuration for unit.
-systemctl daemon-reload #Reloads all unit configurations.
-\end{lstlisting}
-
-	\par if you change unit, use  daemon-reload. if you change config, such as nginx.conf, use reload, and it will not interrupt service.
-\begin{lstlisting}
-vim my.service
-systemctl daemon-reload
-systemctl restart my.service
-\end{lstlisting}
-
-	\par One way that systemd is more ambitious than previous versions of init is that it doesn’t just operate processes and services; it can also manage filesystem mounts, monitor network connection requests, run timers, and more. Each capability is called a unit type, and each specific function (such as a service) is called a unit. When you turn on a unit, you activate it. Each unit has its own configuration file;
-
-\begin{table}[h]
-\centering
-\begin{tabular}{|l|l|l|}
-\hline
-\textbf{Type} & \textbf{Suffix} & \textbf{Description} \\ \hline
-service & .service & Manage and start services (most common) \\ \hline
-mount & .mount & Mount filesystems \\ \hline
-device & .device & Represent hardware devices \\ \hline
-target & .target & Group units (similar to runlevels) \\ \hline
-socket & .socket & Socket-based activation \\ \hline
-timer & .timer & Scheduled tasks (replacement for cron) \\ \hline
-\end{tabular}
-\caption{systemd Unit Types}
-\end{table}
-
-	\par One unit is just a file.
-\begin{lstlisting}
-[Unit]
-Description=My Web Server
-
-[Service]
-ExecStart=/usr/bin/python3 -m http.server 8080
-
-[Install]
-WantedBy=multi-user.target
-\end{lstlisting}
-
-	\par Open a terminal and create a new service file under /etc/systemd/system/, for example:  sudo vim /etc/systemd/system/myservice.service
-\begin{lstlisting}
-[Unit]
-Description=My Service After Time Sync
-After=network-online.target time-sync.target
-Wants=network-online.target time-sync.target
-
-[Service]
-Type=simple
-ExecStart=/usr/bin/echo "Time synced, service started"
-Restart=always
-
-[Install]
-WantedBy=multi-user.target
-\end{lstlisting}
-
-	\par If your unit file has an [Install] section, you need to “enable” the unit before activating it and disable it before remove it. 
-
-	\par One of systemd’s features is the ability to delay a unit startup until it is absolutely needed. You need to define a resource unit R and relationship between you unit A.
-
-	\par As systemd has grown in popularity, it has grown to include support for a few tasks not related to startup and service management, both directly and through auxiliary compatibility layers. You may notice the numerous programs in /lib/systemd; these are the executables related to those functions. such as udevd, journald and resolved. Their name usually start with systemd-
-
 		
 \section{log and monitor}
 
 \subsection{Log}
+
+	\par use \linuxcommand{journalctl -k} to displays the messages from the current boot, but you can view previous boots with the -b option.
+	
+	For embedded Linux development:
+	\begin{itemize}
+		\item dmesg — debugging kernel drivers, GPIO, USB, UART, hardware initialization and device detection.
+		\item journalctl -k — investigating historical kernel messages and boot failures.
+		\item journalctl -u service — debugging userspace services.
+		\item journalctl -b — investigating the entire system's current boot process.
+	\end{itemize}
 
 	\par dmesg Shows kernel ring buffer (kernel messages only). it direct from Linux kernel and includes mostly: drivers hardware boot messages. when you reboot, content will be lost. journald also include boot message.
 
@@ -1713,6 +3133,39 @@ Session (SID=1000)
          |--> process C
 \end{lstlisting}
 
+
+	\begin{tabular}{|l|p{8cm}|}
+		\hline
+		\textbf{Command} & \textbf{Purpose} \\
+		\hline
+		\texttt{command \&}
+		& Run a command in the background. \\
+		\hline
+		\texttt{nohup command \&}
+		& Continue running after terminal closure by ignoring SIGHUP. \\
+		\hline
+		\texttt{setsid -f command}
+		& Create an independent session without a controlling terminal. \\
+		\hline
+		\texttt{disown}
+		& Remove a running job from Bash's job table. \\
+		\hline
+		\texttt{tmux}
+		& Detach from and later reconnect to an interactive terminal session. \\
+		\hline
+		\texttt{screen}
+		& Provide detachable terminal sessions, similar to tmux. \\
+		\hline
+		\texttt{systemd-run}
+		& Create and run a transient systemd-managed service. \\
+		\hline
+		\texttt{systemctl start}
+		& Start a configured systemd service. \\
+		\hline
+	\end{tabular}
+
+
+
 	\par Above session is different with session in tmux, session in tmux is user space conception. 
 
 	\par to understand process group is important because only foreground job receive signal, such as SIGINT(ctrl+c) and SIGTSTP(ctrl+z).  pipeline = one process group. job is perspective from shell, not from kernel. 
@@ -1837,6 +3290,8 @@ echo <PIDof my_exe> > /sys/fs/cgroup/cpu/cg1/tasks
 
 \subsubsection{Basic}
 
+
+	
 	\par The ip command is a unified networking tool for Linux systems. The ip command helps view and configure routing, interfaces, network devices, and tunnels. The command is part of the iproute2 package and replaces many older networking tools, such as the route, ifconfig and netstat commands. 
 	
 	\par You can google "where is my IP address" to get you external IP, or use \linuxcommand{ipconfig} to know your internal IP. \linuxcommand{host} can know IP or host name from each other. Another Interesting tool is \linuxcommand{netstat} can tell you what connections are there in your computer. and \linuxcommand{traceroute} can trace the path in connection. They are some useful Internet connection tool.
@@ -1844,10 +3299,10 @@ echo <PIDof my_exe> > /sys/fs/cgroup/cpu/cg1/tasks
 		\par The file /etc/resolv.conf in Linux is used to configure DNS (Domain Name System) resolution — that is, how your system translates domain names like example.com into IP addresses. When ping 8.8.8.8 is fast, but ping google.com is slow, then DNS server has problem. 
 	
 		\par The file /etc/wpa\_supplicant/wpa\_supplicant.conf is the main configuration file for wpa\_supplicant, the tool responsible for managing Wi-Fi connections on many Linux systems, especially in headless or minimal environments (e.g. Raspberry Pi, embedded systems, or servers without NetworkManager).
-	\begin{lstlisting}
-	sudo systemctl status wpa\_supplicant.service
-	sudo systemctl enable wpa\_supplicant.service
-	\end{lstlisting}
+\begin{lstlisting}
+sudo systemctl status wpa\_supplicant.service
+sudo systemctl enable wpa\_supplicant.service
+\end{lstlisting}
 	
 		\par The enable command is used to enable the wpa\_supplicant service to start automatically at boot time. What it does: When you enable a service, it creates symbolic links in the system’s startup directories, so the service is started automatically when your system boots.
 	
@@ -1855,56 +3310,55 @@ echo <PIDof my_exe> > /sys/fs/cgroup/cpu/cg1/tasks
 	
 		\par The rfkill command in Linux is used to enable or disable wireless devices (such as Wi-Fi, Bluetooth, etc.) on your system. It's typically used to control the hardware state of network interfaces without having to interact with the system's GUI or network management tools.
 		
-	\begin{lstlisting}
-	sudo rfkill enable wifi
-	sudo rfkill unblock wifi
-	rfkill list
-	\end{lstlisting}
+\begin{lstlisting}
+sudo rfkill enable wifi
+sudo rfkill unblock wifi
+rfkill list
+sudo rfkill list  #Shows the status of all wireless (radio) devices
+sudo rfkill unblock wifi #unblock turns Wi-Fi back on if it was disabled in software.
+\end{lstlisting}
 	
 		
 		\par \linuxcommand{sudo ip route show} show what route you are using to connect. 
-	\begin{lstlisting}
-	default via 100.116.93.65 dev wwan0 proto dhcp src 100.116.93.64 metric 204
-	default via 192.168.0.1 dev wlan0 proto dhcp src 192.168.0.182 metric 303
-	10.0.40.0/23 dev eth0 proto dhcp scope link src 10.0.40.33 metric 202
-	100.116.93.0/25 dev wwan0 proto dhcp scope link src 100.116.93.64 metric 204
-	192.168.0.0/24 dev wlan0 proto dhcp scope link src 192.168.0.182 metric 303
-	\end{lstlisting}
+\begin{lstlisting}
+default via 100.116.93.65 dev wwan0 proto dhcp src 100.116.93.64 metric 204
+default via 192.168.0.1 dev wlan0 proto dhcp src 192.168.0.182 metric 303
+10.0.40.0/23 dev eth0 proto dhcp scope link src 10.0.40.33 metric 202
+100.116.93.0/25 dev wwan0 proto dhcp scope link src 100.116.93.64 metric 204
+192.168.0.0/24 dev wlan0 proto dhcp scope link src 192.168.0.182 metric 303
+\end{lstlisting}
 	
-		\par The file /etc/dhcpcd.conf is the configuration file for the dhcpcd (DHCP Client Daemon) in Linux. This daemon is responsible for obtaining network configuration (like IP address, DNS, gateway, etc.) from a DHCP server on the network.
+	\par The file /etc/dhcpcd.conf is the configuration file for the dhcpcd (DHCP Client Daemon) in Linux. This daemon is responsible for obtaining network configuration (like IP address, DNS, gateway, etc.) from a DHCP server on the network.
 	
-		\par By editing this file, you can configure network interfaces, set static IP addresses, and manage other DHCP-related settings.
+	\par By editing this file, you can configure network interfaces, set static IP addresses, and manage other DHCP-related settings.
 	
 
 	\par tun is level three virtual NIC, used in VPN, tap is level two virtual NIC, used in virtual machine.
 
-\par Wi-Fi and Ethernet have MAC addresses. but cellular has IMEI and IMSI.
+	\par Wi-Fi and Ethernet have MAC addresses. but cellular has IMEI and IMSI. IMEI (International Mobile Equipment Identity) identifies the cellular equipment, such as a smartphone or cellular modem. IMSI (International Mobile Subscriber Identity) identifies a cellular subscriber or subscription.
 
-\par  know the fixed classes conceptions and common private subnetwork.
-10.0.0.0 – 10.255.255.255 10.0.0.0/8
-172.16.0.0 – 172.31.255.255 172.16.0.0/12  
-192.168.0.0 – 192.168.255.255 192.168.0.0/16  65536
+	\par AT commands originated from the Hayes command set, developed for telephone modems in the early 1980s. Modern cellular modems continue to use an extended version of this command set. AT commands are text-based commands that a host processor sends to a modem to configure, control and query it.
 
-\par You can identify a connection by using the pair of IP addresses and port numbers. To view the connections currently open on your machine, use netstat.
-
-\par How do you know if a port is well known? There’s no single way to tell, but a good place to start is to look in /etc/services, which translates well-known port numbers into names.
-
-
-\par These commands use rfkill to control wireless devices like Wi-Fi and Bluetooth.
+	\par  know the fixed classes conceptions and common private subnetwork.
 \begin{lstlisting}
-sudo rfkill list  #Shows the status of all wireless (radio) devices
-sudo rfkill unblock wifi #unblock turns Wi-Fi back on if it was disabled in software.
+10.0.0.0 - 10.255.255.255  :10.0.0.0/8
+172.16.0.0 - 172.31.255.255 :172.16.0.0/12  
+192.168.0.0 - 192.168.255.255 :192.168.0.0/16  65536
 \end{lstlisting}
 
-\par In Linux, the ARP cache is in the kernel. To view your machine’s ARP cache, use the ip neigh command.
+	\par You can identify a connection by using the pair of IP addresses and port numbers. To view the connections currently open on your machine, use netstat.
+
+	\par How do you know if a port is well known? There’s no single way to tell, but a good place to start is to look in /etc/services, which translates well-known port numbers into names.
+
+
+	\par In Linux, the ARP cache is in the kernel. To view your machine’s ARP cache, use the ip neigh command.
 \begin{lstlisting}
 ip -4 neigh
 10.1.2.57 dev enp0s31f6 lladdr 1c:f2:9a:1e:88:fb REACHABLE
 10.1.2.141 dev enp0s31f6 lladdr 00:11:32:0d:ca:82 STALE
 \end{lstlisting}
 
-	\par for wi-fi, You can view and change kernel space device and network configuration
-with a utility called iw.
+	\par For wi-fi, You can view and change kernel space device and network configuration with a utility called iw. iw is a Linux command-line utility for configuring and inspecting wireless network devices (IEEE 802.11 Wi-Fi). It communicates directly with the Linux kernel through the nl80211 Netlink interface, rather than through a user-space daemon or D-Bus. iw is the modern replacement for the legacy iwconfig command.
 \begin{lstlisting}
 iw dev wlp1s0 scan
 iw dev wlp1s0 link
@@ -1923,8 +3377,126 @@ dhclient wlan0
 	\par For most wireless security setups, Linux relies on the wpa\_supplicant daemon to manage both authentication and encryption for a wireless network interface. This daemon can handle the WPA2 and WPA3. When the daemon first starts, it reads a configuration file (by default, /etc/wpa\_supplicant.conf
 
 	\par Most embedded device doesn't use NetworkManger, but manually setup internet connection. 
+	
+		\begin{tabular}{|l|l|p{10cm}|}
+			\hline
+			\textbf{Component} & \textbf{Type} & \textbf{Responsibility} \\
+			\hline
+			\texttt{NetworkManager} & Daemon
+			& Overall network connection management. \\
+			\hline
+			\texttt{ModemManager} & Daemon
+			& Cellular modem management. \\
+			\hline
+			\texttt{wpa\_supplicant} & Daemon
+			& Wi-Fi authentication and connection management. \\
+			\hline
+			\texttt{systemd-networkd} & Daemon
+			& Network interface and IP address configuration. \\
+			\hline
+			\texttt{nmcli} & CLI
+			& Control NetworkManager through D-Bus. \\
+			\hline
+			\texttt{mmcli} & CLI
+			& Control ModemManager through D-Bus. \\
+			\hline
+			\texttt{wpa\_cli} & CLI
+			& Control wpa\_supplicant through Unix domain sockets. \\
+			\hline
+			\texttt{qmicli} & CLI
+			& Communicate with cellular modems using QMI. \\
+			\hline
+			\texttt{mbimcli} & CLI
+			& Communicate with cellular modems using MBIM. \\
+			\hline
+			\texttt{minicom} & Serial terminal
+			& Send AT commands manually through a serial port. \\
+			\hline
+			\texttt{ip} & CLI
+			& Configure kernel networking through Netlink. \\
+			\hline
+			\texttt{rfkill} & CLI
+			& Control wireless radio blocking. \\
+			\hline
+		\end{tabular}
 
+			\begin{tabular}{|l|l|p{7cm}|}
+		\hline
+		\textbf{Command-line Client} &
+		\textbf{Background Daemon} &
+		\textbf{Communication Mechanism} \\
+		\hline
+		\texttt{nmcli} &
+		\texttt{NetworkManager} &
+		D-Bus \\
+		\hline
+		\texttt{mmcli} &
+		\texttt{ModemManager} &
+		D-Bus \\
+		\hline
+		\texttt{wpa\_cli} &
+		\texttt{wpa\_supplicant} &
+		Unix domain socket \\
+		\hline
+		\texttt{bluetoothctl} &
+		\texttt{bluetoothd} &
+		D-Bus \\
+		\hline
+		\texttt{systemctl} &
+		\texttt{systemd} &
+		D-Bus / private IPC \\
+		\hline
+		\texttt{docker} &
+		\texttt{dockerd} &
+		REST API over Unix domain socket \\
+		\hline
+		\texttt{redis-cli} &
+		\texttt{redis-server} &
+		RESP over TCP or Unix domain socket \\
+		\hline
+		\texttt{busctl} &
+		\shortstack[l]{\texttt{dbus-daemon} /\\
+			\texttt{dbus-broker}} &
+		D-Bus \\
+		\hline
+	\end{tabular}
+	
+
+	
+\par The distinction is particularly useful for understanding embedded Linux architecture:
+\begin{enumerate}
+	\item Netlink: Primarily communicates with the kernel and distributes kernel-related events.
+	
+	\item D-Bus: Primarily allows user-space services and applications to communicate with each other.
+	
+	\item Unix domain sockets: Provide local IPC, often using application-specific protocols.
+\end{enumerate}
+	
 	\par If you need more flexibility in connecting to a remote host than a command like telnet host port allows, use netcat (or nc). netcat can connect to remote TCP/UDP ports, specify a local port, listen on ports, scan ports, redirect standard I/O to and from network connections, and more.
+
+\subsubsection{wi-fi}
+\begin{enumerate}
+	\item High-level abstraction: Level 3 — nmcli / NetworkManager
+	
+	Overall connectivity, DHCP, DNS, routing, connection profiles and automatic reconnection.
+	
+	\item Level 2 — wpa\_cli / wpa\_supplicant
+	
+	Wi-Fi authentication, encryption, network selection and roaming.
+	
+	\item Level 1 — iw / nl80211
+	
+	Low-level wireless interface configuration, channels, signal strength and hardware capabilities.
+\end{enumerate}
+
+\begin{center}
+	\includegraphics[width=0.5\linewidth]{pics/wi}
+\end{center}
+	
+\subsubsection{celluar}
+\begin{center}
+	\includegraphics[width=0.5\linewidth]{pics/cellular}
+\end{center}
 
 
 \subsubsection{IP command}
@@ -1949,7 +3521,9 @@ sudo ip route del 10.0.0.0/24
 above modification is temporary, edit /etc/network/interface to make it permanent. 
 
 \subsubsection{Networkmanager}
-\par The most widely used option on desktops and notebooks is NetworkManager. There is an add-on to systemd, called systemd-networkd. One for desktop and the other is for servers and embedded systems. NetworkManger is applet on the desktop and an icon in the upper right. nmcli command is shell command for networkmanger
+\par The most widely used option on desktops and notebooks is NetworkManager. There is an add-on to systemd, called systemd-networkd. NetworkManager and systemd-networkd are both user-space network management daemons, but they have different design goals, capabilities, and configuration mechanisms.
+
+NetworkManager is a comprehensive, dynamic network management service, while systemd-networkd is a lightweight, configuration-file-based network management service. one client command line is nmcli, The other is networkctl. One for desktop and the other is for servers and embedded systems. NetworkManger is applet on the desktop and an icon in the upper right. 
 
 \par One final detail of NetworkManager configuration relates to specifying additional system actions for when a network interface goes up or down. When a system’s network interface status changes, NetworkManager runs everything in /etc/NetworkManager/dispatcher.d with an argument such as up or down.
 
@@ -2007,6 +3581,42 @@ and choose per interface
 
 \subsubsection{dhcp}
 
+	\par Yes, your understanding is largely correct. /etc/dhcpcd.conf is an important network configuration file when dhcpcd is responsible for managing your network interfaces.
+	
+	However, it controls IP configuration and routing rather than the physical network connections themselves.
+	
+		\begin{tabular}{|p{10cm}|l|}
+			\hline
+			\textbf{Function} & \textbf{Supported} \\
+			\hline
+			Specify which network interfaces dhcpcd manages & Yes \\
+			\hline
+			Control how many interfaces obtain IP addresses & Yes \\
+			\hline
+			Configure static or dynamic IP addresses & Yes \\
+			\hline
+			Configure default gateways & Yes \\
+			\hline
+			Control routing priority through route metrics & Yes \\
+			\hline
+			Configure DNS servers & Yes \\
+			\hline
+			Configure IPv4 and IPv6 & Yes \\
+			\hline
+			Configure Wi-Fi SSID and password & No \\
+			\hline
+			Configure cellular APN & No \\
+			\hline
+			Reset physical cellular modems & No \\
+			\hline
+			Perform Internet connectivity health checks & No \\
+			\hline
+			Perform automatic failover based on Internet availability
+			& No (not by itself) \\
+			\hline
+		\end{tabular}
+	
+
 	\par DHCP does not directly run ip route add, but it provides routing info, and the DHCP client installs the routes. DHCP server usually run in a router, not switcher.
 
 	\par  You can have hook at dhcp side /lib/dhcpcd/dhcpcd-hooks/99-custom-route. It’s executed automatically at specific points in the DHCP lifecycle—so you don’t run it manually. You use it when you want to customize routing behavior after DHCP events.
@@ -2054,36 +3664,108 @@ fallback static_eth0
 \end{lstlisting}
 
 
+
+
+\subsubsection{router}
+	\par One NIC can have multi ip addresses. That is very useful when you want it to connect to different subnetwork. 
+
+\begin{center}
+	\includegraphics[width=0.4\linewidth]{pics/m_ip}
+\end{center}
+
+
+\textbf{On raspberry}
 	\par the Linux kernel does not automatically move packets from one private subnet to another. To enable this basic routing function, you need to enable IP forwarding in the router’s kernel with this command:
+	
+	\par To make this change permanent upon reboot, you can add it to your /etc/sysctl.conf file. Depending on your distribution, you may have the option to put it into a file in /etc/sysctl.d so that distribution updates won’t overwrite your changes.
+	
 \begin{lstlisting}
-sysctl -w net.ipv4.ip_forward=1
+	sysctl -w net.ipv4.ip_forward=1
+\end{lstlisting}
+	
+Because packets enter and leave through the same interface, also disable ICMP redirects:
+
+\begin{lstlisting}
+	sudo sysctl -w net.ipv4.conf.all.send_redirects=0
+	sudo sysctl -w net.ipv4.conf.eth0.send_redirects=0
+\end{lstlisting}	
+To make these settings permanent, create /etc/sysctl.d/99-router.conf: add below
+
+\begin{lstlisting}
+net.ipv4.ip_forward=1
+net.ipv4.conf.all.send_redirects=0
+net.ipv4.conf.default.send_redirects=0
+net.ipv4.conf.eth0.send_redirects=0
 \end{lstlisting}
 
-	\par To make this change permanent upon reboot, you can add it to your /etc/sysctl.conf file. Depending on your distribution, you may have the option to put it into a file in /etc/sysctl.d so that distribution updates won’t overwrite your changes.
+\par sudo sysctl --system  apply the configuration
+
+\begin{lstlisting}
+	sudo apt install iptables
+	sudo iptables -t nat -A POSTROUTING \
+	-s 192.168.5.0/24 \
+	-o eth0 \
+	-j MASQUERADE
+\end{lstlisting}
+MASQUERADE is a form of source NAT that automatically selects the outgoing interface's IP address, making it suitable for dynamically assigned upstream IP addresses. 
+Debian Manpages+1
+
+Allow forwarding for this client subnet:
+
+\begin{lstlisting}
+	sudo iptables -A FORWARD \
+	-i eth0 -o eth0 \
+	-s 192.168.5.0/24 \
+	-m conntrack --ctstate NEW,ESTABLISHED,RELATED \
+	-j ACCEPT
+	
+	sudo iptables -A FORWARD \
+	-i eth0 -o eth0 \
+	-d 192.168.5.0/24 \
+	-m conntrack --ctstate ESTABLISHED,RELATED \
+	-j ACCEPT
+\end{lstlisting}
+
+
+\textbf{On device B}
+If device B uses dhcpcd, configure /etc/dhcpcd.conf:
+\begin{lstlisting}
+interface eth0
+static ip_address=192.168.5.101/24
+static routers=192.168.5.100
+static domain_name_servers=8.8.8.8
+\end{lstlisting}
+
 
 	\par two private network can forward packet by sysctl -w net.ipv4.ip\_forward=1, but private network to wan must use NAT, because Private IPs (from RFC 1918): are not routable on the Internet routers on the Internet will drop them.
 
 	\par NAT is the most commonly used way to share a single IP address with a private network, and it’s nearly universal in home and small office networks. In Linux, the variant of NAT that most people use is known as IP masquerading.
 
 \begin{lstlisting}
-# sysctl -w net.ipv4.ip_forward=1
-# iptables -P FORWARD DROP
-# iptables -t nat -A POSTROUTING -o enp0s31f6 -j MASQUERADE
-# iptables -A FORWARD -i enp0s31f6 -o enp0s2 -m state --state
-ESTABLISHED,RELATED -j ACCEPT
-# iptables -A FORWARD -i enp0s2 -o enp0s31f6 -j ACCEPT #you need to know iptables syntax.
+	# sysctl -w net.ipv4.ip_forward=1
+	# iptables -P FORWARD DROP
+	# iptables -t nat -A POSTROUTING -o enp0s31f6 -j MASQUERADE
+	# iptables -A FORWARD -i enp0s31f6 -o enp0s2 -m state --state
+	ESTABLISHED,RELATED -j ACCEPT
+	# iptables -A FORWARD -i enp0s2 -o enp0s31f6 -j ACCEPT #you need to know iptables syntax.
 \end{lstlisting}
 
-\par You likely won’t ever need to manually enter these commands unless you’re developing your own software, especially with so much special-purpose router hardware available. However, a variety of virtualization software can set up NAT for use in networking for virtual machines and containers.
+	\par You likely won’t ever need to manually enter these commands unless you’re developing your own software, especially with so much special-purpose router hardware available. However, a variety of virtualization software can set up NAT for use in networking for virtual machines and containers.
 
 	\par In NAT, This is actually PAT (Port Address Translation): Many devices share one public IP by using different ports. In Linux: managed by kernel conntrack subsystem and sudo cat /proc/net/nf\_conntrack to view it. 
 
+\subsubsection{Firewall}
+	\par Three fundamental concepts: table, chain and rule.This adds a rule to the INPUT chain of the filter table to accept incoming TCP packets destined for port 22.	
+\begin{lstlisting}
+sudo iptables -t filter -A INPUT -p tcp --dport 22 -j ACCEPT
 
-\subsubsection{firewall}
-\par Firewall rules in a series known as a chain. A set of chains makes up a table. As a packet moves through the various parts of the Linux networking subsystem, the kernel applies the rules in certain chains to the packets. For example, a new packet arriving from the physical layer is classified by the kernel as “input,” so it activates rules in chains corresponding to input.
+iptables -t TABLE COMMAND CHAIN MATCH_CONDITIONS -j TARGET
+\end{lstlisting}
+
+	\par Firewall rules in a series known as a chain. A set of chains makes up a table. As a packet moves through the various parts of the Linux networking subsystem, the kernel applies the rules in certain chains to the packets. For example, a new packet arriving from the physical layer is classified by the kernel as “input,” so it activates rules in chains corresponding to input.
 
 
-\par All of these data structures are maintained by the kernel. The whole system is called iptables, with an iptables user-space command to create and manipulate the rules. The DROP policy tells the kernel to discard the packet. To set the policy on a chain, use iptables -P
+	\par All of these data structures are maintained by the kernel. The whole system is called iptables, with an iptables user-space command to create and manipulate the rules. The DROP policy tells the kernel to discard the packet. To set the policy on a chain, use iptables -P
 \begin{lstlisting}
 iptables -L
 iptables -P FORWARD DROP
@@ -2296,6 +3978,9 @@ cat /etc/resolv.conf
 search lan   <-- make these two item in the first three line.
 nameserver 8.8.8.8
 \end{lstlisting}
+
+
+	
  
 \section{Application}
 	
@@ -2987,6 +4672,21 @@ rebase has --onto options. Detail can be found in git rebase document. Just goog
 
 	You can use rebase on current branch, in this way, you want get clean history, and most of time, you use it with -i option.
 	 	
+	 	
+\subsubsection{submodule}
+
+\par source code with submodule
+\begin{lstlisting}
+	git ls-tree HEAD common/  //current commit in parent
+	git rev-parse HEAD  //current commit in child
+	git submodule update --init --recursive 
+	//will make common sync with commit in parent, log show HEAD detached
+	git submodule update --init --recursive --remote
+	//will make common sync with commit in remote
+	
+	//in msx-ranger, run git add -u, git commit -m "new common", then run git push directly, 
+	//don't need a new PR and approval. 
+\end{lstlisting}
 
 \subsubsection{remote push pull fetch}
 
@@ -3638,6 +5338,47 @@ list all files change in one commit
 %		2) git am /path/to/0001-your-buddy-s-contribution.txt
 %	\end{verbatim}
 %\end{itemize}
+
+\chapter{embedded}
+\section{hardware}
+\begin{itemize}
+	
+
+\item LMR23610A Change 24v to 3.3V
+\item LTC2875IS Can transceiver operating on 3.3V or 5V
+\item LTC7004 enable or disable +24v(24VSW)
+\item LM3100 Change 24v to 5V
+\item MAX735 change 5v to -5v
+\item CAT24C32WI-GT3 EEPROM
+\item ADS1119 that is ADC chip, ADS1114 is also ADC chip.  It use I2c line. 
+
+The ADS1119 has two address pins: A0 and A1. Each address pin can be tied to either DGND, DVDD, SDA, or
+SCL, providing 16 possible unique addresses. This configuration allows up to 16 different ADS1119 devices to
+be present on the same I
+2C bus. Table 5 shows the truth table for the I
+2C addresses for the possible address pin
+connections.
+
+The device features two
+differential or four single-ended inputs through a
+flexible input multiplexer (MUX), rail-to-rail input
+buffers, a programmable gain stage, a voltage
+reference, and an oscillator.
+
+The serial clock (SCL) line is used to clock data in and out of the device. The master always drives the clock line.
+
+The ADS1119 cannot act as a master and as a result can never drive SCL.
+The serial data (SDA) line allows for bidirectional communication between the host (the master) and the
+ADS1119 (the slave). When the master reads from a ADS1119. 
+
+\item A4915 is motor pwm and control chip
+\item SN74LV4052APW is mux chip
+\item SN74hc595 is shift register chip
+\item AD8605 
+
+\end{itemize}
+
+\section{communiction}
 
 
 \chapter{full stack}
@@ -5092,7 +6833,7 @@ I think that not providing a soname is a bad practice since renaming of file wil
 
 	export LD\_DEBUG=libs you can debug the search path used to find your libs.
 
-	For system effect, 1) add .so to /lib or /usr/lib. 2) edit /etc/ld.so.conf, then run ldconfig to produce /etc/ld.so.cache.
+	For system effect, 1) add .so to /lib or /usr/lib. 2) edit /eŴc/ld.so.conf, then run ldconfig to produce /etc/ld.so.cache.
 
 	When you add .so to /lib or /usr/lib, You don't need to modify /etc/ld.so.conf. but you need run ldconfig.  Or this library will not found 
 
@@ -9085,9 +10826,11 @@ Common used applications in each OS. in phone, I didn't install many app by now.
   	
   	\item homebrew can be used to install a lot soft package from git to /usr/local/bin. It's very easy just brew install. 
   if you have older version in /usr/bin, you need to export PATH=/usr/local/bin:\$PATH. It's not very convenient. For this problem, you can down load module software, and use module load and unload, it is  environment management . 
-  \begin{verbatim}
-  brew install modules 
-  \end{verbatim}
+\begin{verbatim}
+brew install modules 
+module load gcc/14.2
+module unload gcc/14.2
+\end{verbatim}
     
   	\item common used shortcut for mac. For app, windows and tab three big components. you need to know how to open, switch and close it.  It gives you a lot of convenience.  
   
